@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizPro | Premium Quiz</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+
+<header class="topbar">
+    <a class="logo" href="/student/student-dashboard.html">
+        <span class="logo-icon">Q</span>
+        Quiz<span class="logo-highlight">Pro.</span>
+    </a>
+
+    <div class="quiz-status">
+        <span class="live-dot"></span>
+        QUIZ IN PROGRESS
+    </div>
+
+    <div class="timer-box" id="timerBox">
+        <div class="timer-icon">◷</div>
+        <div>
+            <span>TIME REMAINING</span>
+            <strong id="timer">05:00</strong>
+        </div>
+    </div>
+</header>
+
+<main class="quiz-container">
+
+    <section class="welcome-section">
+        <div class="heading-content">
+            <p class="eyebrow">✦ YOUR LEARNING JOURNEY</p>
+            <h1 id="quizTitle">General Knowledge</h1>
+            <p class="subtitle">Stay focused. Trust your knowledge. Do your best!</p>
+        </div>
+
+        <div class="progress-card">
+            <div class="progress-top">
+                <span>YOUR PROGRESS</span>
+                <strong id="questionCount">Question 1 of 5</strong>
+            </div>
+            <div class="progress-track">
+                <div id="progressBar"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="quiz-layout">
+
+        <div class="main-column">
+
+            <section class="quiz-card">
+
+                <div class="question-top">
+                    <span class="question-label">
+                        <span class="question-symbol">✦</span>
+                        QUESTION <span id="questionNumber">01</span>
+                    </span>
+                    <span class="marks">+1 MARK</span>
+                </div>
+
+                <div class="question-divider"></div>
+
+                <h2 id="questionText">Loading question...</h2>
+
+                <p class="select-hint">Choose one correct answer below</p>
+
+                <div id="options" class="options"></div>
+
+                <p id="answerMessage" class="answer-message"></p>
+
+                <div class="quiz-actions">
+                    <button id="previousBtn" class="secondary-btn">
+                        ← Previous
+                    </button>
+
+                    <button id="nextBtn" class="primary-btn">
+                        Next Question →
+                    </button>
+
+                    <button id="submitBtn" class="submit-btn">
+                        Submit Quiz ✓
+                    </button>
+                </div>
+
+            </section>
+
+            <div class="quiz-tip">
+                <span class="tip-icon">💡</span>
+                <span>Take your time and review your selected answers before submitting.</span>
+            </div>
+
+        </div>
+
+        <aside class="question-navigation">
+
+            <div class="palette-heading">
+                <div>
+                    <h3>Question Palette</h3>
+                    <p>Navigate through your quiz</p>
+                </div>
+                <span class="palette-icon">▦</span>
+            </div>
+
+            <div id="questionPalette" class="palette"></div>
+
+            <div class="legend">
+                <div><i class="answered-dot"></i> Answered</div>
+                <div><i class="unanswered-dot"></i> Not answered</div>
+                <div><i class="current-dot"></i> Current</div>
+            </div>
+
+            <div class="palette-note">
+                <span>✦</span>
+                Every question is an opportunity to learn!
+            </div>
+
+        </aside>
+
+    </section>
+
+    <footer class="quiz-footer">
+        <span>QUIZPRO <span>•</span> LEARN. PRACTICE. SUCCEED.</span>
+        <span>Keep going, you've got this! 💜</span>
+    </footer>
+
+</main>
+
+<script src="quiz.js"></script>
+</body>
+</html>

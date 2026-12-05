@@ -1,0 +1,551 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizPro | Quiz Result</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: #090d1c;
+    color: #f4f5ff;
+    min-height: 100vh;
+}
+
+.topbar {
+    min-height: 75px;
+    padding: 0 8%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #10162b;
+    border-bottom: 1px solid #252d4b;
+}
+
+.logo {
+    color: white;
+    text-decoration: none;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.logo span {
+    color: #a78bfa;
+}
+
+.dashboard-link {
+    color: #c4b5fd;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.container {
+    width: 90%;
+    max-width: 1000px;
+    margin: 45px auto;
+}
+
+.result-card {
+    text-align: center;
+    padding: 40px 30px;
+    background: linear-gradient(145deg, #171f3c, #11182e);
+    border: 1px solid #303b65;
+    border-radius: 22px;
+}
+
+.success-icon {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 15px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #243c61;
+    color: #67e8c1;
+    font-size: 35px;
+}
+
+.eyebrow {
+    color: #a78bfa;
+    font-size: 12px;
+    letter-spacing: 3px;
+    font-weight: 700;
+}
+
+h1 {
+    font-size: 32px;
+    margin: 8px 0;
+}
+
+.subtitle, .review-subtitle {
+    color: #9ca8c8;
+    font-size: 14px;
+}
+
+.result-card h2 {
+    margin-top: 25px;
+    font-size: 20px;
+    color: #c4b5fd;
+}
+
+.score-circle {
+    width: 190px;
+    height: 190px;
+    margin: 28px auto;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    position: relative;
+    background: conic-gradient(
+        from 0deg,
+        #a78bfa 0deg,
+        #5279ed 0deg,
+        #293452 0deg
+    );
+}
+
+.score-circle::before {
+    content: "";
+    position: absolute;
+    width: 164px;
+    height: 164px;
+    background: #151d36;
+    border-radius: 50%;
+}
+
+.score-circle div {
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.score-circle strong {
+    font-size: 38px;
+}
+
+.score-circle span {
+    font-size: 13px;
+    color: #aeb9d7;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin: 30px 0;
+}
+
+.stat {
+    padding: 22px 10px;
+    background: #202a49;
+    border: 1px solid #344064;
+    border-radius: 14px;
+}
+
+.stat span {
+    font-size: 30px;
+    font-weight: 700;
+    color: #c4b5fd;
+}
+
+.stat p {
+    color: #aeb9d7;
+    font-size: 13px;
+}
+
+.correct span {
+    color: #5eead4;
+}
+
+.wrong span {
+    color: #fb7185;
+}
+
+.unanswered span {
+    color: #fbbf24;
+}
+
+.result-message {
+    color: #c4b5fd;
+    margin: 20px 0 25px;
+    font-size: 14px;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+button {
+    padding: 13px 24px;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+}
+
+.primary-btn {
+    color: white;
+    background: linear-gradient(110deg, #7c5ce7, #4778e8);
+}
+
+.secondary-btn {
+    color: #d7ccff;
+    background: #273252;
+    border: 1px solid #59658d;
+}
+
+.review-section {
+    margin-top: 35px;
+}
+
+.review-section h2 {
+    font-size: 23px;
+    margin-bottom: 5px;
+}
+
+.review-subtitle {
+    margin-bottom: 20px;
+}
+
+.review-item, .empty-review {
+    background: #151d36;
+    border: 1px solid #303b60;
+    border-radius: 13px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.review-item h3 {
+    font-size: 15px;
+    margin-bottom: 12px;
+    line-height: 1.6;
+}
+
+.review-item p {
+    font-size: 13px;
+    color: #b5bfd9;
+    margin: 8px 0;
+    line-height: 1.6;
+}
+
+.correct-answer {
+    color: #5eead4 !important;
+}
+
+.incorrect-answer {
+    color: #fb7185 !important;
+}
+
+.explanation {
+    padding: 12px;
+    margin-top: 12px !important;
+    background: #202a49;
+    border-radius: 9px;
+}
+
+@media(max-width: 700px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .result-card {
+        padding: 30px 15px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    .topbar {
+        padding: 0 5%;
+    }
+
+    .container {
+        width: 94%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+    <a href="/student/student-dashboard.html" class="logo">
+        Quiz<span>Pro</span>
+    </a>
+
+    <a href="/student/student-dashboard.html" class="dashboard-link">
+        Dashboard
+    </a>
+</header>
+
+<main class="container">
+
+<section class="result-card">
+
+    <div class="success-icon">✓</div>
+
+    <p class="eyebrow">QUIZ COMPLETED</p>
+
+    <h1>Congratulations!</h1>
+
+    <p class="subtitle">
+        You have successfully completed your quiz.
+    </p>
+
+    <h2 id="quizTitle">Quiz Result</h2>
+
+    <div class="score-circle" id="scoreCircle">
+        <div>
+            <strong id="percentage">0%</strong>
+            <span>Your Score</span>
+        </div>
+    </div>
+
+    <div class="stats">
+
+        <div class="stat">
+            <span id="totalQuestions">0</span>
+            <p>Total Questions</p>
+        </div>
+
+        <div class="stat correct">
+            <span id="correctAnswers">0</span>
+            <p>Correct</p>
+        </div>
+
+        <div class="stat wrong">
+            <span id="wrongAnswers">0</span>
+            <p>Wrong</p>
+        </div>
+
+        <div class="stat unanswered">
+            <span id="unanswered">0</span>
+            <p>Unanswered</p>
+        </div>
+
+    </div>
+
+    <p class="result-message" id="resultMessage"></p>
+
+    <div class="actions">
+
+        <button class="primary-btn" onclick="goDashboard()">
+            Back to Dashboard
+        </button>
+
+        <button class="secondary-btn" onclick="retakeQuiz()">
+            Retake Quiz
+        </button>
+
+    </div>
+
+</section>
+
+<section class="review-section">
+
+    <h2>Answer Review</h2>
+
+    <p class="review-subtitle">
+        Check your answers and learn from your mistakes.
+    </p>
+
+    <div id="reviewList"></div>
+
+</section>
+
+</main>
+
+<script>
+
+// ============================================
+// GET SAVED QUIZ RESULT
+// ============================================
+
+const savedResult = localStorage.getItem("quizproLastResult");
+
+if (!savedResult) {
+
+    document.getElementById("reviewList").textContent =
+        "No quiz result found. Please take a quiz first.";
+
+} else {
+
+    const result = JSON.parse(savedResult);
+
+    // ========================================
+    // CALCULATE RESULT STATISTICS
+    // ========================================
+
+    const total = Number(result.totalQuestions) || 0;
+    const correct = Number(result.correctCount) || 0;
+    const score = Number(result.score) || 0;
+
+    const review = Array.isArray(result.review)
+        ? result.review
+        : [];
+
+    const unanswered = review.filter(
+        item => item.selected === "Not answered"
+    ).length;
+
+    const wrong = Math.max(0, total - correct - unanswered);
+
+    // ========================================
+    // DISPLAY QUIZ INFORMATION
+    // ========================================
+
+    document.getElementById("quizTitle").textContent =
+        `${result.subject || "Quiz"} - ${result.levelName || result.levelId || ""}`;
+
+    document.getElementById("percentage").textContent =
+        score + "%";
+
+    document.getElementById("totalQuestions").textContent =
+        total;
+
+    document.getElementById("correctAnswers").textContent =
+        correct;
+
+    document.getElementById("wrongAnswers").textContent =
+        wrong;
+
+    document.getElementById("unanswered").textContent =
+        unanswered;
+
+    // ========================================
+    // UPDATE SCORE CIRCLE
+    // ========================================
+
+    const degrees = score * 3.6;
+
+    document.getElementById("scoreCircle").style.background =
+        `conic-gradient(#a78bfa 0deg, #5279ed ${degrees}deg, #293452 ${degrees}deg)`;
+
+    // ========================================
+    // RESULT MESSAGE
+    // ========================================
+
+    const resultMessage =
+        document.getElementById("resultMessage");
+
+    if (result.passed) {
+
+        resultMessage.textContent =
+            "🎉 Excellent! You passed this level. Keep moving forward!";
+
+    } else {
+
+        resultMessage.textContent =
+            "Keep learning and practising. Try again to improve your score!";
+
+    }
+
+    // ========================================
+    // ANSWER REVIEW
+    // ========================================
+
+    const reviewList = document.getElementById("reviewList");
+
+    reviewList.innerHTML = "";
+
+    if (review.length === 0) {
+
+        reviewList.textContent =
+            "No answer review is available.";
+
+    } else {
+
+        review.forEach((item, index) => {
+
+            const card = document.createElement("div");
+            card.className = "review-item";
+
+            const question = document.createElement("h3");
+
+            question.textContent =
+                `${index + 1}. ${item.question}`;
+
+            const selected = document.createElement("p");
+
+            selected.textContent =
+                `Your answer: ${item.selected}`;
+
+            const correctAnswer = document.createElement("p");
+
+            correctAnswer.className = "correct-answer";
+
+            correctAnswer.textContent =
+                `Correct answer: ${item.correct}`;
+
+            const status = document.createElement("p");
+
+            status.className = item.isCorrect
+                ? "correct-answer"
+                : "incorrect-answer";
+
+            status.textContent = item.isCorrect
+                ? "✓ Correct answer"
+                : item.selected === "Not answered"
+                    ? "○ Not answered"
+                    : "✗ Incorrect answer";
+
+            const explanation = document.createElement("p");
+
+            explanation.className = "explanation";
+
+            explanation.textContent =
+                `Explanation: ${item.explanation || "No explanation available."}`;
+
+            card.append(
+                question,
+                selected,
+                correctAnswer,
+                status,
+                explanation
+            );
+
+            reviewList.appendChild(card);
+
+        });
+
+    }
+
+}
+
+// ============================================
+// NAVIGATION
+// ============================================
+
+function goDashboard() {
+
+    window.location.href =
+        "/student/student-dashboard.html";
+
+}
+
+function retakeQuiz() {
+
+    window.location.href =
+        "/quiz/quiz.html";
+
+}
+
+</script>
+
+</body>
+</html>

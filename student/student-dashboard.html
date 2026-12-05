@@ -1,0 +1,363 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizPro | Student Dashboard</title>
+
+    <link rel="stylesheet" href="/student/student-dashboard.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+            <span>Quiz<span class="brand-light">Pro</span></span>
+        </div>
+
+        <div class="menu-label">WORKSPACE</div>
+
+        <nav class="sidebar-menu">
+            <button class="menu-item active" data-section="dashboardSection"><i class="fa-solid fa-house"></i> Dashboard</button>
+            <button class="menu-item" data-section="quizzesSection"><i class="fa-solid fa-book-open"></i> My Quizzes</button>
+            <button class="menu-item" data-section="achievementsSection"><i class="fa-solid fa-trophy"></i> Achievements</button>
+            <button class="menu-item" data-section="resultsSection"><i class="fa-solid fa-chart-column"></i> My Results</button>
+            <button class="menu-item" data-section="leaderboardSection"><i class="fa-solid fa-ranking-star"></i> Leaderboard</button>
+            <button class="menu-item" data-section="profileSection"><i class="fa-solid fa-user"></i> My Profile</button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-tip">
+                <div class="tip-icon"><i class="fa-solid fa-lightbulb"></i></div>
+                <h4>Keep Learning!</h4>
+                <p>Every quiz makes you better.</p>
+            </div>
+            <button class="logout-btn" id="logoutBtn">
+                <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <div class="breadcrumb">Workspace / <span id="pageBreadcrumb">Dashboard</span></div>
+                <h2 id="pageHeading">Student Dashboard</h2>
+            </div>
+
+            <div class="topbar-actions">
+                <button class="icon-button" aria-label="Notifications">
+                    <i class="fa-regular fa-bell"></i>
+                    <span class="notification-dot"></span>
+                </button>
+
+                <div class="top-profile">
+                    <div class="top-avatar" id="avatar">S</div>
+                    <div>
+                        <strong id="studentName">Student</strong>
+                        <small>Student Account</small>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD -->
+        <section class="page-section active" id="dashboardSection">
+
+            <div class="welcome-banner">
+                <div class="welcome-content">
+                    <span class="eyebrow">YOUR LEARNING SPACE</span>
+                    <h1>Welcome back, <span id="welcomeName">Student</span>! 👋</h1>
+                    <p>Continue your learning journey. Challenge yourself and unlock new achievements.</p>
+                    <button class="primary-button" id="exploreQuizzesBtn">
+                        Explore Quizzes <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <div class="welcome-art">
+                    <div class="art-circle"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <div class="floating-star">✦</div>
+                    <div class="floating-dot"></div>
+                </div>
+            </div>
+
+            <div class="section-heading">
+                <div>
+                    <h2>Your Overview</h2>
+                    <p>Track your learning performance</p>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple"><i class="fa-solid fa-book-open"></i></div>
+                    <div><span>Total Quizzes</span><h2 id="totalQuizzes">0</h2><small>Completed quizzes</small></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon blue"><i class="fa-solid fa-chart-line"></i></div>
+                    <div><span>Average Score</span><h2 id="averageScore">0%</h2><small>Your overall average</small></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon gold"><i class="fa-solid fa-trophy"></i></div>
+                    <div><span>Best Score</span><h2 id="bestScore">0%</h2><small>Your highest score</small></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon pink"><i class="fa-solid fa-medal"></i></div>
+                    <div><span>Achievements</span><h2 id="achievementCount">0</h2><small>Badges unlocked</small></div>
+                </div>
+            </div>
+
+            <div class="section-heading subject-heading">
+                <div>
+                    <h2>Explore Your Subjects</h2>
+                    <p>Choose a subject and start your next challenge</p>
+                </div>
+                <span class="section-tag">3 Subjects Available</span>
+            </div>
+
+            <div class="subject-grid">
+                <article class="subject-card subject-purple">
+                    <div class="subject-top">
+                        <div class="subject-icon"><i class="fa-solid fa-earth-asia"></i></div>
+                        <span class="level-count">3 Levels</span>
+                    </div>
+                    <h3>General Knowledge</h3>
+                    <p>Improve your awareness of the world, science, history and more.</p>
+                    <div class="subject-meta"><span><i class="fa-solid fa-layer-group"></i> Beginner to Advanced</span></div>
+                    <button class="subject-button" data-subject="General Knowledge">Start Quiz <i class="fa-solid fa-arrow-right"></i></button>
+                </article>
+
+                <article class="subject-card subject-blue">
+                    <div class="subject-top">
+                        <div class="subject-icon"><i class="fa-solid fa-laptop-code"></i></div>
+                        <span class="level-count">3 Levels</span>
+                    </div>
+                    <h3>Computer Fundamentals</h3>
+                    <p>Learn computer basics, operating systems and essential concepts.</p>
+                    <div class="subject-meta"><span><i class="fa-solid fa-layer-group"></i> Beginner to Advanced</span></div>
+                    <button class="subject-button" data-subject="Computer Fundamentals">Start Quiz <i class="fa-solid fa-arrow-right"></i></button>
+                </article>
+
+                <article class="subject-card subject-indigo">
+                    <div class="subject-top">
+                        <div class="subject-icon"><i class="fa-solid fa-code"></i></div>
+                        <span class="level-count">3 Levels</span>
+                    </div>
+                    <h3>Web Development</h3>
+                    <p>Test your knowledge of HTML, CSS, JavaScript and web technologies.</p>
+                    <div class="subject-meta"><span><i class="fa-solid fa-layer-group"></i> Beginner to Advanced</span></div>
+                    <button class="subject-button" data-subject="Web Development">Start Quiz <i class="fa-solid fa-arrow-right"></i></button>
+                </article>
+            </div>
+
+            <div class="levels-panel" id="levelsPanel" hidden>
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">YOUR QUIZ PATH</span>
+                        <h2 id="selectedSubjectTitle">Choose Your Level</h2>
+                        <p>Pass each level with 60% or more to unlock the next one.</p>
+                    </div>
+                    <button class="back-button" id="backToSubjects"><i class="fa-solid fa-arrow-left"></i> Subjects</button>
+                </div>
+                <div class="level-grid" id="levelsContainer"></div>
+            </div>
+
+            <div class="bottom-grid">
+                <div class="content-panel">
+                    <div class="panel-heading">
+                        <div><h3>Recent Activity</h3><p>Your latest quiz performance</p></div>
+                        <button class="text-button" data-open-section="resultsSection">View All</button>
+                    </div>
+                    <div id="recentResults" class="recent-results">
+                        <div class="empty-state">
+                            <i class="fa-solid fa-clipboard-list"></i>
+                            <p>No quiz attempts yet.</p>
+                            <small>Your completed quizzes will appear here.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-panel achievement-panel">
+                    <div class="panel-heading">
+                        <div><h3>My Achievements</h3><p>Celebrate your progress</p></div>
+                        <button class="text-button" data-open-section="achievementsSection">View All</button>
+                    </div>
+                    <div class="mini-badges">
+                        <div class="mini-badge"><span>🌟</span><small>First Step</small></div>
+                        <div class="mini-badge"><span>🔥</span><small>Quiz Master</small></div>
+                        <div class="mini-badge"><span>💎</span><small>Perfect Score</small></div>
+                        <div class="mini-badge"><span>🚀</span><small>Level Up</small></div>
+                    </div>
+                    <p class="badge-note">Complete quizzes to unlock your badges.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- QUIZZES -->
+        <section class="page-section" id="quizzesSection">
+            <div class="section-heading">
+                <div><h2>My Quizzes</h2><p>Select a subject to explore its levels.</p></div>
+            </div>
+
+            <div class="subject-grid">
+                <article class="subject-card subject-purple">
+                    <div class="subject-icon"><i class="fa-solid fa-earth-asia"></i></div>
+                    <h3>General Knowledge</h3>
+                    <p>Explore general knowledge challenges.</p>
+                    <button class="subject-button" data-subject="General Knowledge">Start Quiz <i class="fa-solid fa-arrow-right"></i></button>
+                </article>
+
+                <article class="subject-card subject-blue">
+                    <div class="subject-icon"><i class="fa-solid fa-laptop-code"></i></div>
+                    <h3>Computer Fundamentals</h3>
+                    <p>Test your computer knowledge.</p>
+                    <button class="subject-button" data-subject="Computer Fundamentals">Start Quiz <i class="fa-solid fa-arrow-right"></i></button>
+                </article>
+
+                <article class="subject-card subject-indigo">
+                    <div class="subject-icon"><i class="fa-solid fa-code"></i></div>
+                    <h3>Web Development</h3>
+                    <p>Practice web development concepts.</p>
+                    <button class="subject-button" data-subject="Web Development">Start Quiz <i class="fa-solid fa-arrow-right"></i></button>
+                </article>
+            </div>
+
+            <div class="levels-panel" id="quizLevelsPanel" hidden>
+                <div class="section-heading">
+                    <div><h2 id="quizSelectedSubjectTitle">Choose Your Level</h2><p>Pass with 60% to unlock the next level.</p></div>
+                    <button class="back-button" id="quizBackToSubjects">Back to Subjects</button>
+                </div>
+                <div class="level-grid" id="quizLevelsContainer"></div>
+            </div>
+        </section>
+
+        <!-- ACHIEVEMENTS -->
+        <section class="page-section" id="achievementsSection">
+            <div class="section-heading">
+                <div><h2>My Achievements</h2><p>Unlock badges through your quiz performance.</p></div>
+            </div>
+            <div class="achievement-grid" id="achievementGrid"></div>
+        </section>
+
+        <!-- RESULTS -->
+        <section class="page-section" id="resultsSection">
+            <div class="section-heading">
+                <div><h2>My Results</h2><p>Review your previous quiz performances.</p></div>
+            </div>
+            <div class="content-panel">
+                <div id="allResults" class="all-results">
+                    <div class="empty-state">
+                        <i class="fa-solid fa-chart-column"></i>
+                        <p>No results available yet.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LEADERBOARD -->
+        <section class="page-section" id="leaderboardSection">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">QUIZPRO CHAMPIONS</span>
+                    <h2>Leaderboard 🏆</h2>
+                    <p>Earn points with every correct answer and climb the rankings.</p>
+                </div>
+            </div>
+
+            <div class="leaderboard-summary">
+                <div class="leaderboard-stat">
+                    <span><i class="fa-solid fa-star"></i> Your Total Points</span>
+                    <h2 id="myTotalPoints">0</h2>
+                </div>
+                <div class="leaderboard-stat">
+                    <span><i class="fa-solid fa-ranking-star"></i> Your Rank</span>
+                    <h2 id="myRank">—</h2>
+                </div>
+            </div>
+
+            <div class="leaderboard-tabs">
+                <button class="ranking-tab active" data-ranking-view="overall">Overall</button>
+                <button class="ranking-tab" data-ranking-view="subject">By Subject</button>
+                <button class="ranking-tab" data-ranking-view="level">By Level</button>
+            </div>
+
+            <div class="leaderboard-filters">
+                <select id="leaderboardSubject">
+                    <option value="all">All Subjects</option>
+                    <option value="General Knowledge">General Knowledge</option>
+                    <option value="Computer Fundamentals">Computer Fundamentals</option>
+                    <option value="Web Development">Web Development</option>
+                </select>
+
+                <select id="leaderboardLevel">
+                    <option value="all">All Levels</option>
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                </select>
+            </div>
+
+            <div class="content-panel leaderboard-panel">
+                <div class="panel-heading">
+                    <div><h3>Top 10 Students</h3><p>Ranked by total points</p></div>
+                    <span class="points-label">POINTS</span>
+                </div>
+                <div id="leaderboardList" class="all-results">
+                    <div class="empty-state">
+                        <i class="fa-solid fa-ranking-star"></i>
+                        <p>No quiz results available yet.</p>
+                        <small>Complete a quiz to earn your first points!</small>
+                    </div>
+                </div>
+            </div>
+
+            <p class="leaderboard-note">
+                <i class="fa-solid fa-circle-info"></i>
+                Every correct answer earns 10 points.
+            </p>
+        </section>
+
+        <!-- PROFILE -->
+        <section class="page-section" id="profileSection">
+            <div class="section-heading">
+                <div><h2>My Profile</h2><p>Your student account information.</p></div>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar" id="profileAvatar">S</div>
+                <div class="profile-info">
+                    <h2 id="profileDetailsName">Student</h2>
+                    <p id="emailInfo">student@example.com</p>
+                </div>
+
+                <div class="profile-details">
+                    <div><span>Full Name</span><strong id="profileName">Student</strong></div>
+                    <div><span>College Name</span><strong id="collegeInfo">Not provided</strong></div>
+                    <div><span>College Place</span><strong id="placeInfo">Not provided</strong></div>
+                    <div><span>Email Address</span><strong id="profileEmail">Not provided</strong></div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="page-footer">
+            <p>© 2026 QuizPro. Learn • Practice • Achieve.</p>
+        </footer>
+
+    </main>
+</div>
+
+<script src="/student/student-dashboard.js"></script>
+</body>
+</html>
