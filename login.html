@@ -1,0 +1,273 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizPro | Login</title>
+
+    <link rel="stylesheet" href="login.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+<div class="background-glow glow-one"></div>
+<div class="background-glow glow-two"></div>
+
+<div class="main-container">
+
+    <!-- LEFT SIDE -->
+    <section class="welcome-panel">
+
+        <div class="brand">
+            <div class="brand-icon">Q</div>
+            <span>Quiz<span class="brand-highlight">Pro</span></span>
+        </div>
+
+        <div class="welcome-content">
+
+            <div class="welcome-tag">
+                <span class="status-dot"></span>
+                SMART LEARNING PLATFORM
+            </div>
+
+            <h1>
+                Challenge Your<br>
+                <span>Knowledge.</span><br>
+                Shape Your Future.
+            </h1>
+
+            <p>
+                Learn smarter, practice better and track your progress.
+                Your journey towards success starts here.
+            </p>
+
+            <div class="feature-list">
+
+                <div class="feature">
+                    <div class="feature-icon">✦</div>
+                    <div>
+                        <h3>Smart Online Tests</h3>
+                        <p>Practice with interactive quizzes.</p>
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-icon">↗</div>
+                    <div>
+                        <h3>Track Your Progress</h3>
+                        <p>Monitor your learning performance.</p>
+                    </div>
+                </div>
+
+                <div class="feature">
+                    <div class="feature-icon">★</div>
+                    <div>
+                        <h3>Compete & Achieve</h3>
+                        <p>Climb the leaderboard and improve.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="welcome-footer">
+            © 2026 QuizPro. Learn without limits.
+        </div>
+
+    </section>
+
+
+    <!-- RIGHT SIDE -->
+    <section class="auth-panel">
+
+        <div class="auth-card">
+
+            <!-- LOGIN FORM -->
+            <form id="loginForm">
+
+                <div class="form-heading">
+                    <span class="form-label">WELCOME BACK</span>
+                    <h2>Sign in to QuizPro</h2>
+                    <p>Enter your details to access your account.</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="loginEmail">Email Address</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">✉</span>
+                        <input
+                            type="email"
+                            id="loginEmail"
+                            placeholder="you@example.com"
+                            autocomplete="email"
+                            required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="loginPassword">Password</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">♙</span>
+                        <input
+                            type="password"
+                            id="loginPassword"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required>
+                    </div>
+                </div>
+
+                <div class="form-options">
+                    <label class="remember-option">
+                        <input type="checkbox" id="rememberMe">
+                        <span>Remember me</span>
+                    </label>
+
+                    <a href="#" onclick="forgotPassword(); return false;">
+                        Forgot password?
+                    </a>
+                </div>
+
+                <button type="submit" class="primary-btn">
+                    Sign In <span>→</span>
+                </button>
+
+                <div class="form-divider">
+                    <span>NEW TO QUIZPRO?</span>
+                </div>
+
+                <p class="switch-text">
+                    Don't have an account?
+                    <a href="#" onclick="showRegister(); return false;">
+                        Create Account
+                    </a>
+                </p>
+
+                <div class="admin-note">
+                    <span>✦</span>
+                    Admin? Sign in using your administrator credentials.
+                </div>
+
+            </form>
+
+
+            <!-- STUDENT REGISTRATION FORM -->
+            <form id="registerForm">
+
+                <div class="form-heading">
+                    <span class="form-label">JOIN QUIZPRO</span>
+                    <h2>Create Account</h2>
+                    <p>Register as a student and start learning.</p>
+                </div>
+
+                <div class="input-group">
+                    <label for="registerName">Full Name</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">♙</span>
+                        <input
+                            type="text"
+                            id="registerName"
+                            placeholder="Enter your full name"
+                            autocomplete="name"
+                            required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="registerEmail">Email Address</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">✉</span>
+                        <input
+                            type="email"
+                            id="registerEmail"
+                            placeholder="you@example.com"
+                            autocomplete="email"
+                            required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="registerCollege">College Name</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">▤</span>
+                        <input
+                            type="text"
+                            id="registerCollege"
+                            placeholder="Enter your college name"
+                            required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="registerPlace">College Place</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">⌖</span>
+                        <input
+                            type="text"
+                            id="registerPlace"
+                            placeholder="Enter college location"
+                            required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="registerPassword">Password</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">♙</span>
+                        <input
+                            type="password"
+                            id="registerPassword"
+                            placeholder="Create a password"
+                            minlength="6"
+                            autocomplete="new-password"
+                            required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">♙</span>
+                        <input
+                            type="password"
+                            id="confirmPassword"
+                            placeholder="Re-enter your password"
+                            autocomplete="new-password"
+                            required>
+                    </div>
+                </div>
+
+                <label class="terms-option">
+                    <input type="checkbox" id="agreeTerms" required>
+                    <span>I agree to the Terms and Conditions.</span>
+                </label>
+
+                <button type="submit" class="primary-btn">
+                    Create Account <span>→</span>
+                </button>
+
+                <p class="switch-text">
+                    Already have an account?
+                    <a href="#" onclick="showLogin(); return false;">
+                        Sign In
+                    </a>
+                </p>
+
+            </form>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script src="login.js"></script>
+
+</body>
+</html>

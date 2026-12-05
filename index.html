@@ -1,0 +1,386 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizPro | Online Test Platform</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">Q</div>
+                <div>
+                    <h2>QuizPro</h2>
+                    <span>ONLINE TESTS</span>
+                </div>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar" id="profileAvatar">U</div>
+                <div class="profile-info">
+                    <h3 id="sidebarUserName">User</h3>
+                    <p id="sidebarUserRole">Student</p>
+                </div>
+            </div>
+
+            <p class="menu-heading">MAIN MENU</p>
+
+            <nav class="navigation">
+                <a href="#" class="nav-link active" data-page="dashboard">
+                    <span>▦</span> Dashboard
+                </a>
+
+                <a href="#" class="nav-link student-only" data-page="explore">
+                    <span>◈</span> Explore Quizzes
+                </a>
+
+                <a href="#" class="nav-link student-only" data-page="results">
+                    <span>▤</span> My Results
+                </a>
+
+                <a href="#" class="nav-link student-only" data-page="leaderboard">
+                    <span>🏆</span> Leaderboard
+                </a>
+
+                <a href="#" class="nav-link admin-only" data-page="admin">
+                    <span>⚙</span> Admin Dashboard
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <button class="logout-btn" id="logoutBtn">
+                    <span>↪</span> Logout
+                </button>
+                <p>© 2026 QuizPro</p>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <!-- TOP BAR -->
+            <header class="topbar">
+                <div>
+                    <p class="top-date">QUIZPRO LEARNING PLATFORM</p>
+                    <h2 id="pageTitle">Dashboard</h2>
+                </div>
+
+                <div class="topbar-user">
+                    <div class="notification-icon">♧</div>
+                    <div class="top-avatar" id="topAvatar">U</div>
+                    <div>
+                        <h4 id="topUserName">User</h4>
+                        <span id="topUserRole">Student</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- DASHBOARD PAGE -->
+            <section class="page-section active" id="dashboard">
+
+                <div class="welcome-banner">
+                    <div class="welcome-content">
+                        <span class="welcome-label">WELCOME TO QUIZPRO</span>
+                        <h1>Hello, <span id="welcomeUserName">Student</span>! 👋</h1>
+                        <p id="welcomeMessage">
+                            Ready to test your knowledge? Let's start learning.
+                        </p>
+                        <button class="primary-btn student-only" onclick="showPage('explore')">
+                            Explore Quizzes →
+                        </button>
+                    </div>
+                    <div class="welcome-illustration">🎓</div>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Overview</h2>
+                        <p>Here's your learning activity at a glance.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon purple">📚</div>
+                        <div>
+                            <p id="statQuizLabel">Available Quizzes</p>
+                            <h2 id="totalQuizzes">0</h2>
+                        </div>
+                    </div>
+
+                    <div class="stat-card student-only">
+                        <div class="stat-icon pink">✍️</div>
+                        <div>
+                            <p>Tests Attempted</p>
+                            <h2 id="attemptedQuizzes">0</h2>
+                        </div>
+                    </div>
+
+                    <div class="stat-card student-only">
+                        <div class="stat-icon green">🏆</div>
+                        <div>
+                            <p>Average Score</p>
+                            <h2 id="averageScore">0%</h2>
+                        </div>
+                    </div>
+
+                    <div class="stat-card admin-only">
+                        <div class="stat-icon pink">👥</div>
+                        <div>
+                            <p>Registered Students</p>
+                            <h2 id="totalStudents">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2 id="quizSectionTitle">Popular Quizzes</h2>
+                        <p id="quizSectionDescription">Choose a quiz and improve your skills.</p>
+                    </div>
+                    <button class="text-btn student-only" onclick="showPage('explore')">
+                        View All →
+                    </button>
+                </div>
+
+                <div class="quiz-grid" id="dashboardQuizList"></div>
+
+            </section>
+
+            <!-- EXPLORE QUIZZES -->
+            <section class="page-section" id="explore">
+                <div class="section-heading">
+                    <div>
+                        <h2>Explore Quizzes</h2>
+                        <p>Choose your subject and challenge yourself.</p>
+                    </div>
+                </div>
+
+                <div class="quiz-grid" id="allQuizList"></div>
+            </section>
+
+            <!-- EXAM PAGE -->
+            <section class="page-section" id="exam">
+
+                <div class="exam-header">
+                    <div>
+                        <span class="exam-label">ONLINE EXAMINATION</span>
+                        <h2 id="examTitle">Quiz Title</h2>
+                    </div>
+
+                    <div class="timer-box">
+                        <span>⏱</span>
+                        <div>
+                            <small>TIME LEFT</small>
+                            <h2 id="timer">05:00</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="exam-progress">
+                    <div>
+                        <span id="questionProgress">Question 1 of 5</span>
+                        <span id="progressPercent">20%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+
+                <div class="question-card">
+                    <span class="question-label">QUESTION</span>
+                    <h2 id="questionText">Question will appear here</h2>
+                    <div class="options-list" id="optionsList"></div>
+
+                    <div class="exam-actions">
+                        <button class="secondary-btn" id="previousBtn">← Previous</button>
+                        <button class="primary-btn" id="nextBtn">Next →</button>
+                        <button class="submit-btn" id="submitQuizBtn">Submit Quiz</button>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- RESULTS PAGE -->
+            <section class="page-section" id="results">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>My Results</h2>
+                        <p>Track your quiz performance.</p>
+                    </div>
+                </div>
+
+                <div class="results-summary" id="resultsSummary"></div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Quiz Name</th>
+                                <th>Score</th>
+                                <th>Percentage</th>
+                                <th>Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div id="reviewArea"></div>
+            </section>
+
+            <!-- LEADERBOARD -->
+            <section class="page-section" id="leaderboard">
+                <div class="section-heading">
+                    <div>
+                        <h2>🏆 Leaderboard</h2>
+                        <p>Top performers on QuizPro.</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Student</th>
+                                <th>Quiz</th>
+                                <th>Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ADMIN DASHBOARD -->
+            <section class="page-section" id="admin">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Admin Dashboard</h2>
+                        <p>Manage quizzes and questions.</p>
+                    </div>
+                </div>
+
+                <div class="admin-welcome">
+                    <h2>Welcome, Administrator! ⚙</h2>
+                    <p>Create quizzes, add questions and manage your quiz platform.</p>
+                </div>
+
+                <div class="admin-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon purple">📚</div>
+                        <div>
+                            <p>Total Quizzes</p>
+                            <h2 id="adminQuizCount">0</h2>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon pink">👥</div>
+                        <div>
+                            <p>Registered Students</p>
+                            <h2 id="adminStudentCount">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-form-card">
+                    <h3>➕ Create New Quiz</h3>
+
+                    <form id="createQuizForm">
+                        <div class="form-group">
+                            <label>Quiz Title</label>
+                            <input type="text" id="newQuizTitle" placeholder="Enter quiz title" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Subject</label>
+                            <input type="text" id="newQuizSubject" placeholder="Example: JavaScript" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Duration (minutes)</label>
+                            <input type="number" id="newQuizDuration" min="1" value="5" required>
+                        </div>
+
+                        <button type="submit" class="primary-btn">Create Quiz</button>
+                    </form>
+                </div>
+
+                <div class="admin-form-card">
+                    <h3>➕ Add Question</h3>
+
+                    <form id="addQuestionForm">
+                        <div class="form-group">
+                            <label>Select Quiz</label>
+                            <select id="questionQuizSelect" required>
+                                <option value="">Select a quiz</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Question</label>
+                            <input type="text" id="newQuestion" placeholder="Enter question" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Option A</label>
+                            <input type="text" id="optionA" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Option B</label>
+                            <input type="text" id="optionB" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Option C</label>
+                            <input type="text" id="optionC" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Option D</label>
+                            <input type="text" id="optionD" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Correct Answer</label>
+                            <select id="correctAnswer" required>
+                                <option value="">Select correct option</option>
+                                <option value="0">Option A</option>
+                                <option value="1">Option B</option>
+                                <option value="2">Option C</option>
+                                <option value="3">Option D</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="primary-btn">Add Question</button>
+                    </form>
+                </div>
+
+                <div class="admin-form-card">
+                    <h3>Manage Existing Quizzes</h3>
+                    <div id="adminQuizList"></div>
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
