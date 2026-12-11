@@ -1,5 +1,13 @@
+
 {
+  "name": "quizpro-online-tests",
+  "version": "1.0.0",
+  "description": "QuizPro Online Tests",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.1.0"
   }
 }
