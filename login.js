@@ -1,157 +1,224 @@
+const API_URL = "http://127.0.0.1:8000/api";
 
-// ==========================================
-// QUIZPRO - LOGIN & STUDENT REGISTRATION
-// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
 
-const ADMIN_EMAIL = "admin@quizpro.com";
-const ADMIN_PASSWORD = "Admin@123";
+    async function readResponse(response) {
+        const text = await response.text();
 
-const loginForm = document.getElementById("loginForm");
-const registerForm = document.getElementById("registerForm");
-
-// ==========================================
-// USER STORAGE
-// ==========================================
-
-function getUsers() {
-    try {
-        return JSON.parse(localStorage.getItem("quizproUsers") || "[]");
-    } catch (error) {
-        return [];
+        try {
+            return JSON.parse(text);
+        } catch {
+            console.error("Server response:", text);
+            throw new Error("Invalid server response. Check Laravel backend.");
+        }
     }
-}
 
-function saveUsers(users) {
-    localStorage.setItem("quizproUsers", JSON.stringify(users));
-}
+    // =====================================
+    // LOGIN
+    // =====================================
 
-// ==========================================
-// SHOW LOGIN / REGISTER
-// ==========================================
+    if (loginForm) {
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-function showRegister() {
-    loginForm.style.display = "none";
-    registerForm.style.display = "block";
-}
+            const email = document
+                .getElementById("loginEmail")
+                .value.trim().toLowerCase();
 
-function showLogin() {
-    registerForm.style.display = "none";
-    loginForm.style.display = "block";
-}
+            const password = document
+                .getElementById("loginPassword")
+                .value;
 
-function forgotPassword() {
-    alert("Please contact your QuizPro administrator to reset your password.");
-}
+            if (!email || !password) {
+                alert("Please enter email and password.");
+                return;
+            }
 
-// Start with login form
-if (loginForm && registerForm) {
-    loginForm.style.display = "block";
-    registerForm.style.display = "none";
-}
+            const submitButton = loginForm.querySelector(
+                'button[type="submit"], input[type="submit"]'
+            );
 
-// ==========================================
-// LOGIN
-// ==========================================
+            if (submitButton) submitButton.disabled = true;
 
-if (loginForm) {
-    loginForm.addEventListener("submit", function (event) {
-        event.preventDefault();
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({ email, password })
+                });
 
-        const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-        const password = document.getElementById("loginPassword").value;
+                const result = await readResponse(response);
 
-        // ADMIN LOGIN
-        if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-            localStorage.setItem("quizproLoggedIn", "true");
-            localStorage.setItem("quizproRole", "admin");
-            localStorage.setItem("quizproEmail", email);
-            localStorage.setItem("quizproName", "Admin");
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Invalid email or password."
+                    );
+                }
 
-            window.location.href = "admin-dashboard.html";
-            return;
-        }
+                const user = result.data?.user;
+                const token = result.data?.token;
 
-        // STUDENT LOGIN
-        const user = getUsers().find(item =>
-            item.email.toLowerCase() === email &&
-            item.password === password
-        );
+                if (!user || !token) {
+                    throw new Error(
+                        "Login response is missing user or token."
+                    );
+                }
 
-        if (!user) {
-            alert("Invalid email or password.");
-            return;
-        }
+                const role = String(user.role || "")
+                    .trim()
+                    .toLowerCase();
 
-        localStorage.setItem("quizproLoggedIn", "true");
-        localStorage.setItem("quizproRole", "student");
-        localStorage.setItem("quizproEmail", user.email);
-        localStorage.setItem("quizproName", user.name);
-        localStorage.setItem("quizproCollege", user.college || "");
-        localStorage.setItem("quizproPlace", user.place || "");
+                if (role !== "admin" && role !== "student") {
+                    throw new Error(
+                        "Your account does not have a valid role."
+                    );
+                }
 
-        window.location.href = "student/student-dashboard.html";
-    });
-}
+                // Remove old authentication tokens
+                const oldKeys = [
+                    "quizproToken",
+                    "token",
+                    "authToken",
+                    "access_token",
+                    "quizproRole",
+                    "quizproEmail",
+                    "quizproName",
+                    "quizproCollege",
+                    "quizproPlace",
+                    "quizproLoggedIn"
+                ];
 
-// ==========================================
-// STUDENT REGISTRATION
-// ==========================================
+                oldKeys.forEach((key) => {
+                    localStorage.removeItem(key);
+                });
 
-if (registerForm) {
-    registerForm.addEventListener("submit", function (event) {
-        event.preventDefault();
+                // Save new authenticated user information
+                localStorage.setItem("quizproLoggedIn", "true");
+                localStorage.setItem("quizproToken", token);
+                localStorage.setItem("quizproRole", role);
+                localStorage.setItem("quizproEmail", user.email);
+                localStorage.setItem("quizproName", user.name);
+                localStorage.setItem("quizproCollege", user.college || "");
+                localStorage.setItem("quizproPlace", user.place || "");
 
-        const name = document.getElementById("registerName").value.trim();
-        const email = document.getElementById("registerEmail").value.trim().toLowerCase();
-        const college = document.getElementById("registerCollege").value.trim();
-        const place = document.getElementById("registerPlace").value.trim();
-        const password = document.getElementById("registerPassword").value;
-        const confirmPassword = document.getElementById("confirmPassword").value;
-        const agreeTerms = document.getElementById("agreeTerms").checked;
+                // Redirect according to role
+                if (role === "admin") {
+                    window.location.href = "/admin/admin-dashboard.html";
+                } else if (role === "student") {
+                    window.location.href = "/student/student-dashboard.html";
+                }
 
-        if (!name || !email || !college || !place || !password || !confirmPassword) {
-            alert("Please fill in all fields.");
-            return;
-        }
+            } catch (error) {
+                console.error("Login error:", error);
+                alert(error.message);
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+            }
+        });
+    }
 
-        if (password.length < 6) {
-            alert("Password must contain at least 6 characters.");
-            return;
-        }
+    // =====================================
+    // STUDENT REGISTRATION
+    // =====================================
 
-        if (password !== confirmPassword) {
-            alert("Passwords do not match.");
-            return;
-        }
+    if (registerForm) {
+        registerForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-        if (!agreeTerms) {
-            alert("Please agree to the Terms and Conditions.");
-            return;
-        }
+            const name = document
+                .getElementById("registerName").value.trim();
 
-        const users = getUsers();
+            const email = document
+                .getElementById("registerEmail").value.trim().toLowerCase();
 
-        if (users.some(user => user.email.toLowerCase() === email)) {
-            alert("This email is already registered. Please log in.");
-            return;
-        }
+            const college = document
+                .getElementById("registerCollege").value.trim();
 
-        const newUser = {
-            id: Date.now(),
-            name: name,
-            email: email,
-            college: college,
-            place: place,
-            password: password,
-            role: "student"
-        };
+            const place = document
+                .getElementById("registerPlace").value.trim();
 
-        users.push(newUser);
-        saveUsers(users);
+            const password = document
+                .getElementById("registerPassword").value;
 
-        alert("Registration successful! Please log in.");
+            const confirmPassword = document
+                .getElementById("confirmPassword").value;
 
-        registerForm.reset();
-        showLogin();
-    });
-}
+            const agreeTerms = document
+                .getElementById("agreeTerms").checked;
+
+            if (!name || !email || !college || !place || !password) {
+                alert("Please fill in all required fields.");
+                return;
+            }
+
+            if (password.length < 8) {
+                alert("Password must contain at least 8 characters.");
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                alert("Passwords do not match.");
+                return;
+            }
+
+            if (!agreeTerms) {
+                alert("Please accept the Terms and Conditions.");
+                return;
+            }
+
+            const submitButton = registerForm.querySelector(
+                'button[type="submit"], input[type="submit"]'
+            );
+
+            if (submitButton) submitButton.disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name,
+                        email,
+                        college,
+                        place,
+                        password,
+                        password_confirmation: confirmPassword
+                    })
+                });
+
+                const result = await readResponse(response);
+
+                if (!response.ok) {
+                    const errors = result.errors
+                        ? Object.values(result.errors).flat().join("\n")
+                        : result.message;
+
+                    throw new Error(errors || "Registration failed.");
+                }
+
+                alert("Registration successful! Please log in.");
+
+                registerForm.reset();
+
+                if (loginForm) {
+                    registerForm.style.display = "none";
+                    loginForm.style.display = "block";
+                }
+
+            } catch (error) {
+                console.error("Registration error:", error);
+                alert(error.message);
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+            }
+        });
+    }
+});

@@ -1,4 +1,3 @@
-
 {
   "name": "quizpro-online-tests",
   "version": "1.0.0",
@@ -8,6 +7,18 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^5.1.0"
-  }
+    "express": "^5.3.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gunashree162206-hash/QuizPro-Online-Tests.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/gunashree162206-hash/QuizPro-Online-Tests/issues"
+  },
+  "homepage": "https://github.com/gunashree162206-hash/QuizPro-Online-Tests#readme"
 }

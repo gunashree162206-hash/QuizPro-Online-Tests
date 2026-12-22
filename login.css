@@ -1,4 +1,4 @@
-
+css
 * {
     margin: 0;
     padding: 0;
@@ -205,6 +205,7 @@ body {
     align-items: center;
     padding: 40px;
     background: rgba(9, 15, 29, 0.45);
+    min-width: 0;
 }
 
 .auth-card {
@@ -212,6 +213,8 @@ body {
     max-width: 400px;
     animation: appear 0.5s ease;
 }
+
+/* FORM ANIMATION */
 
 @keyframes appear {
     from {
@@ -299,10 +302,6 @@ body {
 
 .input-wrapper input::placeholder {
     color: #697791;
-}
-
-.input-wrapper input:focus {
-    outline: none;
 }
 
 /* OPTIONS */
@@ -402,6 +401,7 @@ input[type="checkbox"] {
     font-weight: 700;
     text-decoration: none;
     margin-left: 4px;
+    cursor: pointer;
 }
 
 .switch-text a:hover {
@@ -426,7 +426,7 @@ input[type="checkbox"] {
     margin-right: 5px;
 }
 
-/* REGISTRATION */
+/* REGISTRATION FORM */
 
 #registerForm {
     display: none;
@@ -456,6 +456,22 @@ input[type="checkbox"] {
 
 .terms-option input {
     margin-top: 2px;
+}
+
+/* REGISTRATION CARD SCROLLING */
+
+#registerForm {
+    width: 100%;
+}
+
+.auth-panel:has(#registerForm[style*="block"]) {
+    align-items: flex-start;
+    overflow-y: auto;
+}
+
+.auth-panel:has(#registerForm[style*="block"]) .auth-card {
+    margin-top: 10px;
+    margin-bottom: 10px;
 }
 
 /* RESPONSIVE DESIGN */

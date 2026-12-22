@@ -370,179 +370,146 @@ button {
 
 </main>
 
+<script src="/api-config.js"></script>
 <script>
 
-// ============================================
-// GET SAVED QUIZ RESULT
-// ============================================
+const API_URL = window.QUIZPRO_API_URL || "http://127.0.0.1:8000/api";
+const authToken = localStorage.getItem("quizproToken") || "";
+const urlParams = new URLSearchParams(window.location.search);
+const attemptId = urlParams.get("attempt_id") || localStorage.getItem("quizproLastAttemptId");
 
-const savedResult = localStorage.getItem("quizproLastResult");
-
-if (!savedResult) {
-
-    document.getElementById("reviewList").textContent =
-        "No quiz result found. Please take a quiz first.";
-
-} else {
-
-    const result = JSON.parse(savedResult);
-
-    // ========================================
-    // CALCULATE RESULT STATISTICS
-    // ========================================
-
+function renderResult(result) {
     const total = Number(result.totalQuestions) || 0;
     const correct = Number(result.correctCount) || 0;
     const score = Number(result.score) || 0;
 
-    const review = Array.isArray(result.review)
-        ? result.review
-        : [];
+    const review = Array.isArray(result.review) ? result.review : [];
 
-    const unanswered = review.filter(
-        item => item.selected === "Not answered"
-    ).length;
+    const unanswered = result.unansweredCount !== undefined
+        ? Number(result.unansweredCount)
+        : review.filter(item => item.selected === "Not answered").length;
 
-    const wrong = Math.max(0, total - correct - unanswered);
-
-    // ========================================
-    // DISPLAY QUIZ INFORMATION
-    // ========================================
+    const wrong = result.wrongCount !== undefined
+        ? Number(result.wrongCount)
+        : Math.max(0, total - correct - unanswered);
 
     document.getElementById("quizTitle").textContent =
-        `${result.subject || "Quiz"} - ${result.levelName || result.levelId || ""}`;
+        result.quizTitle || `${result.subject || "Quiz"} - ${result.levelName || result.levelId || ""}`;
 
-    document.getElementById("percentage").textContent =
-        score + "%";
-
-    document.getElementById("totalQuestions").textContent =
-        total;
-
-    document.getElementById("correctAnswers").textContent =
-        correct;
-
-    document.getElementById("wrongAnswers").textContent =
-        wrong;
-
-    document.getElementById("unanswered").textContent =
-        unanswered;
-
-    // ========================================
-    // UPDATE SCORE CIRCLE
-    // ========================================
+    document.getElementById("percentage").textContent = score + "%";
+    document.getElementById("totalQuestions").textContent = total;
+    document.getElementById("correctAnswers").textContent = correct;
+    document.getElementById("wrongAnswers").textContent = wrong;
+    document.getElementById("unanswered").textContent = unanswered;
 
     const degrees = score * 3.6;
-
     document.getElementById("scoreCircle").style.background =
         `conic-gradient(#a78bfa 0deg, #5279ed ${degrees}deg, #293452 ${degrees}deg)`;
 
-    // ========================================
-    // RESULT MESSAGE
-    // ========================================
-
-    const resultMessage =
-        document.getElementById("resultMessage");
-
-    if (result.passed) {
-
+    const resultMessage = document.getElementById("resultMessage");
+    if (result.status === "expired") {
+        resultMessage.textContent =
+            "⏱ Time expired on the server. This attempt was automatically closed.";
+    } else if (result.passed) {
         resultMessage.textContent =
             "🎉 Excellent! You passed this level. Keep moving forward!";
-
     } else {
-
         resultMessage.textContent =
             "Keep learning and practising. Try again to improve your score!";
-
     }
 
-    // ========================================
-    // ANSWER REVIEW
-    // ========================================
-
     const reviewList = document.getElementById("reviewList");
-
     reviewList.innerHTML = "";
 
     if (review.length === 0) {
-
-        reviewList.textContent =
-            "No answer review is available.";
-
-    } else {
-
-        review.forEach((item, index) => {
-
-            const card = document.createElement("div");
-            card.className = "review-item";
-
-            const question = document.createElement("h3");
-
-            question.textContent =
-                `${index + 1}. ${item.question}`;
-
-            const selected = document.createElement("p");
-
-            selected.textContent =
-                `Your answer: ${item.selected}`;
-
-            const correctAnswer = document.createElement("p");
-
-            correctAnswer.className = "correct-answer";
-
-            correctAnswer.textContent =
-                `Correct answer: ${item.correct}`;
-
-            const status = document.createElement("p");
-
-            status.className = item.isCorrect
-                ? "correct-answer"
-                : "incorrect-answer";
-
-            status.textContent = item.isCorrect
-                ? "✓ Correct answer"
-                : item.selected === "Not answered"
-                    ? "○ Not answered"
-                    : "✗ Incorrect answer";
-
-            const explanation = document.createElement("p");
-
-            explanation.className = "explanation";
-
-            explanation.textContent =
-                `Explanation: ${item.explanation || "No explanation available."}`;
-
-            card.append(
-                question,
-                selected,
-                correctAnswer,
-                status,
-                explanation
-            );
-
-            reviewList.appendChild(card);
-
-        });
-
+        reviewList.textContent = "No answer review is available.";
+        return;
     }
 
+    review.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "review-item";
+
+        const question = document.createElement("h3");
+        question.textContent = `${index + 1}. ${item.question}`;
+
+        const selected = document.createElement("p");
+        selected.textContent = `Your answer: ${item.selected}`;
+
+        const correctAnswer = document.createElement("p");
+        correctAnswer.className = "correct-answer";
+        correctAnswer.textContent = `Correct answer: ${item.correct}`;
+
+        const status = document.createElement("p");
+        status.className = item.isCorrect ? "correct-answer" : "incorrect-answer";
+        status.textContent = item.isCorrect
+            ? "✓ Correct answer"
+            : item.selected === "Not answered"
+                ? "○ Not answered"
+                : "✗ Incorrect answer";
+
+        card.append(question, selected, correctAnswer, status);
+
+        let localExplanations = {};
+        try {
+            localExplanations = JSON.parse(localStorage.getItem("quizproLastExplanations") || "{}");
+        } catch (e) {
+            localExplanations = {};
+        }
+
+        const explanationText = item.explanation || localExplanations[item.question] || "";
+        if (explanationText) {
+            const explanation = document.createElement("p");
+            explanation.className = "explanation";
+            explanation.textContent = `Explanation: ${explanationText}`;
+            card.appendChild(explanation);
+        }
+
+        reviewList.appendChild(card);
+    });
 }
+
+async function loadResult() {
+    if (attemptId && authToken) {
+        try {
+            const response = await fetch(`${API_URL}/attempts/${encodeURIComponent(attemptId)}`, {
+                headers: {
+                    "Accept": "application/json",
+                    "Authorization": `Bearer ${authToken}`
+                }
+            });
+            const json = await response.json();
+            if (response.ok && json.success && json.data) {
+                renderResult(json.data);
+                return;
+            }
+        } catch (error) {
+            console.warn("Backend result fetch failed, falling back to cached result:", error);
+        }
+    }
+
+    const savedResult = localStorage.getItem("quizproLastResult");
+    if (!savedResult) {
+        document.getElementById("reviewList").textContent =
+            "No quiz result found. Please take a quiz first.";
+        return;
+    }
+
+    renderResult(JSON.parse(savedResult));
+}
+
+loadResult();
 
 // ============================================
 // NAVIGATION
 // ============================================
 
 function goDashboard() {
-
-    window.location.href =
-        "/student/student-dashboard.html";
-
+    window.location.href = "/student/student-dashboard.html";
 }
 
 function retakeQuiz() {
-
-    window.location.href =
-        "/quiz/quiz.html";
-
+    window.location.href = "/quiz/quiz.html";
 }
 
 </script>

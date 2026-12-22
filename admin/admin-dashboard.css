@@ -1,3 +1,4 @@
+
 :root {
     --bg: #090D1B;
     --sidebar: #10172A;
@@ -636,6 +637,36 @@ tr:last-child td {
 
 .answer-select option {
     background: #10192d;
+}
+
+/* FIX WHITE QUESTION FIELDS ONLY */
+
+#questionsContainer textarea,
+#questionsContainer input,
+#questionsContainer select {
+    background-color: #0e1629 !important;
+    color: #F4F5FC !important;
+    border: 1px solid rgba(166,150,255,.13) !important;
+    border-radius: 9px;
+}
+
+#questionsContainer input::placeholder,
+#questionsContainer textarea::placeholder {
+    color: #929DB5 !important;
+    opacity: 1;
+}
+
+#questionsContainer select option {
+    background-color: #10192d !important;
+    color: #F4F5FC !important;
+}
+
+#questionsContainer textarea:focus,
+#questionsContainer input:focus,
+#questionsContainer select:focus {
+    border-color: var(--purple) !important;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(152,117,245,.1);
 }
 
 .form-actions {

@@ -2,10 +2,14 @@
 // ==========================================
 // QUIZPRO STUDENT DASHBOARD
 // Dark Premium | Lavender + Blue
-// Complete Dashboard + Leaderboard
+// Complete Dashboard + Laravel API
 // ==========================================
 
+
+// ==========================================
 // 1. STUDENT LOGIN CHECK
+// ==========================================
+
 if (
     localStorage.getItem("quizproLoggedIn") !== "true" ||
     localStorage.getItem("quizproRole") !== "student"
@@ -13,7 +17,18 @@ if (
     window.location.href = "/login.html";
 }
 
+
+// ==========================================
 // 2. STUDENT DETAILS
+// ==========================================
+
+const API_URL = window.QUIZPRO_API_URL || "http://127.0.0.1:8000/api";
+const authToken = localStorage.getItem("quizproToken") || "";
+
+let backendQuizMap = {};
+let backendResults = null;
+let backendLeaderboard = null;
+
 const studentName = localStorage.getItem("quizproName") || "Student";
 const studentEmail = (localStorage.getItem("quizproEmail") || "").toLowerCase();
 const college = localStorage.getItem("quizproCollege") || "Not provided";
@@ -31,6 +46,11 @@ function setText(id, value) {
 function addClick(id, callback) {
     const element = getElement(id);
     if (element) element.addEventListener("click", callback);
+}
+
+function addChange(id, callback) {
+    const element = getElement(id);
+    if (element) element.addEventListener("change", callback);
 }
 
 function displayStudentDetails() {
@@ -54,7 +74,11 @@ function displayStudentDetails() {
     });
 }
 
+
+// ==========================================
 // 3. DASHBOARD NAVIGATION
+// ==========================================
+
 function showSection(sectionId) {
     document.querySelectorAll(".page-section").forEach(section => {
         section.classList.remove("active");
@@ -110,7 +134,11 @@ addClick("exploreQuizzesBtn", () => {
     showSection("quizzesSection");
 });
 
+
+// ==========================================
 // 4. LEVEL SYSTEM
+// ==========================================
+
 const levels = [
     {
         id: "beginner",
@@ -219,6 +247,19 @@ function showLevels(subject, panelId, titleId, containerId) {
                 localStorage.setItem("quizproSelectedLevelQuestions", level.questions);
                 localStorage.setItem("quizproSelectedLevelDuration", level.duration);
 
+                const key = `${subject} - ${level.name}`.toLowerCase();
+                const matchedQuiz = backendQuizMap[key];
+
+                if (matchedQuiz) {
+                    localStorage.setItem("quizproSelectedQuizId", String(matchedQuiz.id));
+                    localStorage.setItem(
+                        "quizproSelectedLevelDuration",
+                        String(matchedQuiz.duration_minutes || level.duration)
+                    );
+                } else {
+                    localStorage.removeItem("quizproSelectedQuizId");
+                }
+
                 window.location.href = "/quiz/quiz.html";
             });
         }
@@ -263,8 +304,130 @@ addClick("quizBackToSubjects", () => {
     if (panel) panel.hidden = true;
 });
 
-// 5. QUIZ RESULTS
+
+// ==========================================
+// 5. LOAD QUIZZES FROM LARAVEL API
+// ==========================================
+
+async function loadAvailableQuizzes() {
+    const container = getElement("availableQuizzes");
+
+    if (!container) {
+        console.warn("Available quizzes container was not found.");
+        return;
+    }
+
+    container.textContent = "Loading available quizzes...";
+
+    try {
+        const response = await fetch(`${API_URL}/quizzes`, {
+            headers: { "Accept": "application/json" }
+        });
+
+        if (!response.ok) {
+            throw new Error("Server returned status " + response.status);
+        }
+
+        const result = await response.json();
+
+        container.innerHTML = "";
+        backendQuizMap = {};
+
+        if (
+            !result.success ||
+            !Array.isArray(result.data) ||
+            result.data.length === 0
+        ) {
+            container.textContent =
+                "No published quizzes are available right now.";
+            return;
+        }
+
+        result.data.forEach(quiz => {
+            if (quiz.title) {
+                backendQuizMap[String(quiz.title).trim().toLowerCase()] = quiz;
+            }
+
+            const card = document.createElement("article");
+            card.className = "subject-card subject-blue";
+
+            const top = document.createElement("div");
+            top.className = "subject-top";
+
+            const icon = document.createElement("div");
+            icon.className = "subject-icon";
+            icon.textContent = "📝";
+
+            const status = document.createElement("span");
+            status.className = "level-count";
+            status.textContent = "Published";
+
+            top.append(icon, status);
+
+            const title = document.createElement("h3");
+            title.textContent = quiz.title || "Untitled Quiz";
+
+            const description = document.createElement("p");
+            description.textContent =
+                quiz.description || "No description provided.";
+
+            const details = document.createElement("div");
+            details.className = "subject-meta";
+
+            const info = document.createElement("span");
+            info.textContent =
+                (quiz.duration_minutes ?? 0) +
+                " Minutes · " +
+                (quiz.total_marks ?? 0) +
+                " Marks";
+
+            details.appendChild(info);
+
+            const startBtn = document.createElement("button");
+            startBtn.className = "subject-button";
+            startBtn.type = "button";
+            startBtn.innerHTML = 'Start Quiz <i class="fa-solid fa-arrow-right"></i>';
+
+            startBtn.addEventListener("click", () => {
+                const rawTitle = quiz.title || "Quiz";
+                const parts = rawTitle.split(" - ");
+                const quizSubject = parts[0] || rawTitle;
+                const quizLevelName = parts[1] || "Beginner";
+
+                localStorage.setItem("quizproSelectedQuizId", String(quiz.id));
+                localStorage.setItem("quizproSelectedQuiz", quizSubject);
+                localStorage.setItem("quizproSelectedLevel", quizLevelName.toLowerCase());
+                localStorage.setItem("quizproSelectedLevelName", quizLevelName);
+                localStorage.setItem(
+                    "quizproSelectedLevelDuration",
+                    String(quiz.duration_minutes || 10)
+                );
+
+                window.location.href = "/quiz/quiz.html";
+            });
+
+            card.append(top, title, description, details, startBtn);
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Quiz loading error:", error);
+
+        container.textContent =
+            "Could not load quizzes. Please check that the Laravel server is running and try refreshing.";
+    }
+}
+
+
+// ==========================================
+// 6. QUIZ RESULTS
+// ==========================================
+
 function getResults() {
+    if (Array.isArray(backendResults)) {
+        return backendResults;
+    }
+
     try {
         const results = JSON.parse(
             localStorage.getItem("quizproResults") || "[]"
@@ -276,9 +439,96 @@ function getResults() {
     }
 }
 
+async function syncBackendResults() {
+    if (!authToken) return;
+
+    try {
+        const [attemptsRes, leaderboardRes] = await Promise.all([
+            fetch(`${API_URL}/attempts`, {
+                headers: {
+                    "Accept": "application/json",
+                    "Authorization": `Bearer ${authToken}`
+                }
+            }),
+            fetch(`${API_URL}/leaderboard`, {
+                headers: {
+                    "Accept": "application/json",
+                    "Authorization": `Bearer ${authToken}`
+                }
+            })
+        ]);
+
+        if (attemptsRes.ok) {
+            const attemptsJson = await attemptsRes.json();
+
+            if (attemptsJson.success && Array.isArray(attemptsJson.data)) {
+                backendResults = attemptsJson.data;
+
+                // Sync level progress from backend results.
+                const progress = getProgress();
+
+                if (!progress[studentEmail]) {
+                    progress[studentEmail] = {};
+                }
+
+                backendResults.forEach(item => {
+                    const subj = getResultSubject(item);
+                    const lvl = getResultLevel(item);
+
+                    if (!progress[studentEmail][subj]) {
+                        progress[studentEmail][subj] = {};
+                    }
+
+                    const oldLevel =
+                        progress[studentEmail][subj][lvl] || {};
+
+                    const score = getResultPercentage(item);
+
+                    progress[studentEmail][subj][lvl] = {
+                        completed: true,
+                        passed: oldLevel.passed === true || score >= 60,
+                        lastScore: score,
+                        bestScore: Math.max(
+                            Number(oldLevel.bestScore || 0),
+                            score
+                        ),
+                        completedAt:
+                            item.submitted_at ||
+                            item.date ||
+                            new Date().toISOString()
+                    };
+                });
+
+                localStorage.setItem(
+                    "quizproLevelProgress",
+                    JSON.stringify(progress)
+                );
+            }
+        }
+
+        if (leaderboardRes.ok) {
+            const lbJson = await leaderboardRes.json();
+
+            if (lbJson.success && Array.isArray(lbJson.data)) {
+                backendLeaderboard = lbJson.data;
+            }
+        }
+
+        loadResults();
+
+    } catch (error) {
+        console.warn(
+            "Could not sync backend results; showing cached results.",
+            error
+        );
+    }
+}
+
 function getResultEmail(result) {
     return String(
-        result.studentEmail || result.email || ""
+        result.studentEmail ||
+        result.email ||
+        ""
     ).toLowerCase();
 }
 
@@ -323,7 +573,9 @@ function getCorrectCount(result) {
     const total = Number(result.totalQuestions || 0);
 
     if (total > 0) {
-        return Math.round(getResultPercentage(result) * total / 100);
+        return Math.round(
+            getResultPercentage(result) * total / 100
+        );
     }
 
     return Math.round(getResultPercentage(result) / 10);
@@ -342,13 +594,15 @@ function getMyResults() {
 
 function loadResults() {
     const results = getMyResults();
-
     const total = results.length;
 
     const average = total
-        ? Math.round(results.reduce(
-            (sum, result) => sum + getResultPercentage(result), 0
-        ) / total)
+        ? Math.round(
+            results.reduce(
+                (sum, result) => sum + getResultPercentage(result),
+                0
+            ) / total
+        )
         : 0;
 
     const best = total
@@ -414,7 +668,11 @@ function displayAllResults(results) {
     `).join("");
 }
 
-// 6. ACHIEVEMENTS
+
+// ==========================================
+// 7. ACHIEVEMENTS
+// ==========================================
+
 const achievementDefinitions = [
     {
         id: "first",
@@ -478,14 +736,36 @@ function displayAchievements(results) {
     }).join("");
 }
 
-// 7. LEADERBOARD
+
+// ==========================================
+// 8. LEADERBOARD
+// ==========================================
+
 let currentRankingView = "overall";
 
-function getLeaderboardStudents() {
-    const results = getResults();
+function getLeaderboardRowPoints(result) {
+    if (
+        result.points !== undefined &&
+        Number.isFinite(Number(result.points))
+    ) {
+        return Math.max(0, Number(result.points));
+    }
+
+    return getResultPoints(result);
+}
+
+function getLeaderboardStudents(results = null) {
+    const source = Array.isArray(results)
+        ? results
+        : (
+            Array.isArray(backendLeaderboard)
+                ? backendLeaderboard
+                : getResults()
+        );
+
     const students = {};
 
-    results.forEach(result => {
+    source.forEach(result => {
         const email = getResultEmail(result);
         if (!email) return;
 
@@ -498,10 +778,8 @@ function getLeaderboardStudents() {
             };
         }
 
-        const student = students[email];
-
-        student.points += getResultPoints(result);
-        student.attempts++;
+        students[email].points += getLeaderboardRowPoints(result);
+        students[email].attempts++;
     });
 
     return Object.values(students);
@@ -514,49 +792,38 @@ function getFilteredLeaderboard() {
     const levelFilter =
         getElement("leaderboardLevel")?.value || "all";
 
-    const results = getResults();
-    const students = getLeaderboardStudents();
+    const results = Array.isArray(backendLeaderboard)
+        ? backendLeaderboard
+        : getResults();
 
-    return students.map(student => {
-        const matchingResults = results.filter(result =>
-            getResultEmail(result) === student.email &&
-            (subjectFilter === "all" ||
-                getResultSubject(result) === subjectFilter) &&
-            (levelFilter === "all" ||
-                getResultLevel(result) === levelFilter)
+    let filteredResults = results;
+
+    if (
+        (currentRankingView === "subject" ||
+            currentRankingView === "overall") &&
+        subjectFilter !== "all"
+    ) {
+        filteredResults = filteredResults.filter(result =>
+            getResultSubject(result) === subjectFilter
         );
+    }
 
-        let points = 0;
+    if (
+        (currentRankingView === "level" ||
+            currentRankingView === "overall") &&
+        levelFilter !== "all"
+    ) {
+        filteredResults = filteredResults.filter(result =>
+            getResultLevel(result) === levelFilter
+        );
+    }
 
-        if (currentRankingView === "overall") {
-            points = matchingResults.reduce(
-                (sum, result) => sum + getResultPoints(result), 0
-            );
-        }
-
-        if (currentRankingView === "subject") {
-            points = matchingResults.reduce(
-                (sum, result) => sum + getResultPoints(result), 0
-            );
-        }
-
-        if (currentRankingView === "level") {
-            points = matchingResults.reduce(
-                (sum, result) => sum + getResultPoints(result), 0
-            );
-        }
-
-        return {
-            ...student,
-            displayedPoints: points,
-            filteredAttempts: matchingResults.length
-        };
-    })
-    .filter(student => student.displayedPoints > 0)
-    .sort((a, b) =>
-        b.displayedPoints - a.displayedPoints ||
-        a.name.localeCompare(b.name)
-    );
+    return getLeaderboardStudents(filteredResults)
+        .filter(student => student.points > 0)
+        .sort((a, b) =>
+            b.points - a.points ||
+            a.name.localeCompare(b.name)
+        );
 }
 
 function displayLeaderboard() {
@@ -567,7 +834,9 @@ function displayLeaderboard() {
     const allStudents = getLeaderboardStudents();
 
     const myOverallPoints =
-        allStudents.find(student => student.email === studentEmail)?.points || 0;
+        allStudents.find(student =>
+            student.email === studentEmail
+        )?.points || 0;
 
     const myFilteredIndex = ranking.findIndex(
         student => student.email === studentEmail
@@ -580,7 +849,9 @@ function displayLeaderboard() {
 
     setText(
         "myRank",
-        myFilteredIndex >= 0 ? "#" + (myFilteredIndex + 1) : "—"
+        myFilteredIndex >= 0
+            ? "#" + (myFilteredIndex + 1)
+            : "—"
     );
 
     if (!ranking.length) {
@@ -606,17 +877,22 @@ function displayLeaderboard() {
                 <div class="leaderboard-student">
                     <strong>
                         ${escapeHTML(student.name)}
-                        ${isMe ? '<span style="color:#C4B5FD;"> (You)</span>' : ""}
+                        ${isMe
+                            ? '<span style="color:#C4B5FD;"> (You)</span>'
+                            : ""
+                        }
                     </strong>
 
                     <small>
-                        ${student.filteredAttempts} quiz
-                        ${student.filteredAttempts === 1 ? "attempt" : "attempts"}
+                        ${student.attempts} quiz
+                        ${student.attempts === 1 ? "attempt" : "attempts"}
                     </small>
                 </div>
 
                 <div class="leaderboard-points">
-                    <strong>${student.displayedPoints.toLocaleString("en-IN")}</strong>
+                    <strong>
+                        ${student.points.toLocaleString("en-IN")}
+                    </strong>
                     <small>POINTS</small>
                 </div>
             </div>
@@ -624,10 +900,15 @@ function displayLeaderboard() {
     }).join("");
 }
 
-// Leaderboard tabs
+
+// ==========================================
+// 9. LEADERBOARD TABS AND FILTERS
+// ==========================================
+
 document.querySelectorAll(".ranking-tab").forEach(button => {
     button.addEventListener("click", () => {
-        currentRankingView = button.dataset.rankingView || "overall";
+        currentRankingView =
+            button.dataset.rankingView || "overall";
 
         document.querySelectorAll(".ranking-tab").forEach(tab => {
             tab.classList.toggle("active", tab === button);
@@ -637,16 +918,14 @@ document.querySelectorAll(".ranking-tab").forEach(button => {
     });
 });
 
-// Leaderboard filters
 addChange("leaderboardSubject", displayLeaderboard);
 addChange("leaderboardLevel", displayLeaderboard);
 
-function addChange(id, callback) {
-    const element = getElement(id);
-    if (element) element.addEventListener("change", callback);
-}
 
-// 8. HELPERS
+// ==========================================
+// 10. HELPERS
+// ==========================================
+
 function formatDate(date) {
     if (!date) return "Date unavailable";
 
@@ -669,14 +948,41 @@ function escapeHTML(value) {
     })[character]);
 }
 
-// 9. LOGOUT
-addClick("logoutBtn", () => {
+
+// ==========================================
+// 11. LOGOUT
+// ==========================================
+
+addClick("logoutBtn", async () => {
+    const token = localStorage.getItem("quizproToken");
+
+    if (token) {
+        try {
+            await fetch(`${API_URL}/logout`, {
+                method: "POST",
+                headers: {
+                    "Accept": "application/json",
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+        } catch (error) {
+            console.warn("Logout API unreachable:", error);
+        }
+    }
+
     localStorage.removeItem("quizproLoggedIn");
     localStorage.removeItem("quizproRole");
+    localStorage.removeItem("quizproToken");
 
     window.location.href = "/login.html";
 });
 
-// 10. START DASHBOARD
+
+// ==========================================
+// 12. START DASHBOARD
+// ==========================================
+
 displayStudentDetails();
 loadResults();
+loadAvailableQuizzes();
+syncBackendResults();
