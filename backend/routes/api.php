@@ -11,18 +11,30 @@ use App\Http\Controllers\Api\QuizAttemptController;
 use App\Http\Controllers\Api\AdminStudentController;
 use App\Http\Controllers\QuizSubmissionController;
 
+// ==========================================
 // STUDENT AUTHENTICATION
+// ==========================================
+
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+// ==========================================
 // PUBLIC QUIZ APIs
+// ==========================================
+
 Route::get('/quizzes', [QuizController::class, 'index']);
 Route::get('/quizzes/{id}', [QuizController::class, 'show']);
 
+// ==========================================
 // PUBLIC LEADERBOARD
+// ==========================================
+
 Route::get('/leaderboard', [QuizAttemptController::class, 'leaderboard']);
 
+// ==========================================
 // AUTHENTICATED STUDENT APIs
+// ==========================================
+
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -38,16 +50,25 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/attempts/{id}', [QuizAttemptController::class, 'show']);
 });
 
+// ==========================================
 // CURRENT USER
+// ==========================================
+
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
+// ==========================================
 // ADMIN APIs
+// ==========================================
+
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
 
     // CREATE QUIZ
     Route::post('/admin/quizzes', [AdminQuizController::class, 'store']);
+
+    // DELETE QUIZ
+    Route::delete('/admin/quizzes/{id}', [AdminQuizController::class, 'destroy']);
 
     // ADMIN DASHBOARD SUMMARY
     Route::get('/admin/dashboard', [AdminStudentController::class, 'dashboard']);
