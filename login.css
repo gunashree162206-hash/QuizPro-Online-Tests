@@ -1,4 +1,9 @@
-css
+
+/* =========================================
+   QUIZPRO - LOGIN & REGISTER STYLES
+   Dark Navy | Lavender | Blue
+========================================= */
+
 * {
     margin: 0;
     padding: 0;
@@ -366,6 +371,12 @@ input[type="checkbox"] {
     transform: scale(0.98);
 }
 
+.primary-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+}
+
 /* DIVIDER */
 
 .form-divider {
@@ -430,6 +441,7 @@ input[type="checkbox"] {
 
 #registerForm {
     display: none;
+    width: 100%;
 }
 
 #registerForm .form-heading p {
@@ -460,10 +472,6 @@ input[type="checkbox"] {
 
 /* REGISTRATION CARD SCROLLING */
 
-#registerForm {
-    width: 100%;
-}
-
 .auth-panel:has(#registerForm[style*="block"]) {
     align-items: flex-start;
     overflow-y: auto;
@@ -474,7 +482,57 @@ input[type="checkbox"] {
     margin-bottom: 10px;
 }
 
-/* RESPONSIVE DESIGN */
+/* =========================================
+   INLINE SUCCESS / ERROR / WARNING MESSAGES
+========================================= */
+
+.quizpro-message {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 15px;
+    margin: 0 0 18px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    text-align: left;
+    animation: messageSlide 0.25s ease;
+}
+
+.quizpro-message.error {
+    background: rgba(255, 85, 105, 0.10);
+    color: #ff9ba8;
+    border: 1px solid rgba(255, 85, 105, 0.30);
+}
+
+.quizpro-message.success {
+    background: rgba(75, 210, 145, 0.10);
+    color: #83e5b2;
+    border: 1px solid rgba(75, 210, 145, 0.30);
+}
+
+.quizpro-message.warning {
+    background: rgba(255, 190, 80, 0.10);
+    color: #ffd18a;
+    border: 1px solid rgba(255, 190, 80, 0.30);
+}
+
+@keyframes messageSlide {
+    from {
+        opacity: 0;
+        transform: translateY(-7px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
 
 @media(max-width: 950px) {
     .main-container {

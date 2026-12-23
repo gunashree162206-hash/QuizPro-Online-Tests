@@ -1,8 +1,42 @@
+
 const API_URL = "http://127.0.0.1:8000/api";
 
 document.addEventListener("DOMContentLoaded", () => {
     const loginForm = document.getElementById("loginForm");
     const registerForm = document.getElementById("registerForm");
+
+    // =====================================
+    // INLINE MESSAGE SYSTEM
+    // =====================================
+
+    function showMessage(form, message, type = "error") {
+        if (!form) return;
+
+        let messageBox = form.querySelector(".quizpro-message");
+
+        if (!messageBox) {
+            messageBox = document.createElement("div");
+            messageBox.className = "quizpro-message";
+            messageBox.setAttribute("role", "status");
+            messageBox.setAttribute("aria-live", "polite");
+
+            form.prepend(messageBox);
+        }
+
+        messageBox.textContent = message;
+        messageBox.className = `quizpro-message ${type}`;
+
+        messageBox.style.display = "block";
+    }
+
+    function clearMessage(form) {
+        const messageBox = form?.querySelector(".quizpro-message");
+
+        if (messageBox) {
+            messageBox.style.display = "none";
+            messageBox.textContent = "";
+        }
+    }
 
     async function readResponse(response) {
         const text = await response.text();
@@ -22,6 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (loginForm) {
         loginForm.addEventListener("submit", async (event) => {
             event.preventDefault();
+            clearMessage(loginForm);
 
             const email = document
                 .getElementById("loginEmail")
@@ -32,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 .value;
 
             if (!email || !password) {
-                alert("Please enter email and password.");
+                showMessage(loginForm, "Please enter email and password.");
                 return;
             }
 
@@ -40,7 +75,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 'button[type="submit"], input[type="submit"]'
             );
 
-            if (submitButton) submitButton.disabled = true;
+            if (submitButton) {
+                submitButton.disabled = true;
+                if (submitButton.tagName === "BUTTON") {
+                    submitButton.textContent = "Logging in...";
+                }
+            }
 
             try {
                 const response = await fetch(`${API_URL}/login`, {
@@ -79,7 +119,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     );
                 }
 
-                // Remove old authentication tokens
                 const oldKeys = [
                     "quizproToken",
                     "token",
@@ -93,11 +132,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     "quizproLoggedIn"
                 ];
 
-                oldKeys.forEach((key) => {
-                    localStorage.removeItem(key);
-                });
+                oldKeys.forEach((key) => localStorage.removeItem(key));
 
-                // Save new authenticated user information
                 localStorage.setItem("quizproLoggedIn", "true");
                 localStorage.setItem("quizproToken", token);
                 localStorage.setItem("quizproRole", role);
@@ -106,18 +142,26 @@ document.addEventListener("DOMContentLoaded", () => {
                 localStorage.setItem("quizproCollege", user.college || "");
                 localStorage.setItem("quizproPlace", user.place || "");
 
-                // Redirect according to role
-                if (role === "admin") {
-                    window.location.href = "/admin/admin-dashboard.html";
-                } else if (role === "student") {
-                    window.location.href = "/student/student-dashboard.html";
-                }
+                showMessage(loginForm, "Login successful! Redirecting...", "success");
+
+                setTimeout(() => {
+                    if (role === "admin") {
+                        window.location.href = "/admin/admin-dashboard.html";
+                    } else {
+                        window.location.href = "/student/student-dashboard.html";
+                    }
+                }, 700);
 
             } catch (error) {
                 console.error("Login error:", error);
-                alert(error.message);
+                showMessage(loginForm, error.message, "error");
             } finally {
-                if (submitButton) submitButton.disabled = false;
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    if (submitButton.tagName === "BUTTON") {
+                        submitButton.textContent = "Login";
+                    }
+                }
             }
         });
     }
@@ -129,6 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (registerForm) {
         registerForm.addEventListener("submit", async (event) => {
             event.preventDefault();
+            clearMessage(registerForm);
 
             const name = document
                 .getElementById("registerName").value.trim();
@@ -152,22 +197,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 .getElementById("agreeTerms").checked;
 
             if (!name || !email || !college || !place || !password) {
-                alert("Please fill in all required fields.");
+                showMessage(registerForm, "Please fill in all required fields.");
                 return;
             }
 
             if (password.length < 8) {
-                alert("Password must contain at least 8 characters.");
+                showMessage(registerForm, "Password must contain at least 8 characters.");
                 return;
             }
 
             if (password !== confirmPassword) {
-                alert("Passwords do not match.");
+                showMessage(registerForm, "Passwords do not match.");
                 return;
             }
 
             if (!agreeTerms) {
-                alert("Please accept the Terms and Conditions.");
+                showMessage(registerForm, "Please accept the Terms and Conditions.");
                 return;
             }
 
@@ -175,7 +220,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 'button[type="submit"], input[type="submit"]'
             );
 
-            if (submitButton) submitButton.disabled = true;
+            if (submitButton) {
+                submitButton.disabled = true;
+                if (submitButton.tagName === "BUTTON") {
+                    submitButton.textContent = "Creating account...";
+                }
+            }
 
             try {
                 const response = await fetch(`${API_URL}/register`, {
@@ -198,26 +248,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (!response.ok) {
                     const errors = result.errors
-                        ? Object.values(result.errors).flat().join("\n")
+                        ? Object.values(result.errors).flat().join(" ")
                         : result.message;
 
                     throw new Error(errors || "Registration failed.");
                 }
 
-                alert("Registration successful! Please log in.");
+                showMessage(
+                    registerForm,
+                    "Registration successful! Please log in.",
+                    "success"
+                );
 
                 registerForm.reset();
 
                 if (loginForm) {
-                    registerForm.style.display = "none";
-                    loginForm.style.display = "block";
+                    setTimeout(() => {
+                        registerForm.style.display = "none";
+                        loginForm.style.display = "block";
+
+                        showMessage(
+                            loginForm,
+                            "Your account was created successfully. Please log in.",
+                            "success"
+                        );
+                    }, 1200);
                 }
 
             } catch (error) {
                 console.error("Registration error:", error);
-                alert(error.message);
+                showMessage(registerForm, error.message, "error");
             } finally {
-                if (submitButton) submitButton.disabled = false;
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    if (submitButton.tagName === "BUTTON") {
+                        submitButton.textContent = "Register";
+                    }
+                }
             }
         });
     }

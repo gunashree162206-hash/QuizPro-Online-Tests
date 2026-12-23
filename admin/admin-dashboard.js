@@ -1,3 +1,4 @@
+
 const API = "http://127.0.0.1:8000/api";
 const token = localStorage.getItem("quizproToken");
 
@@ -25,13 +26,23 @@ async function api(url, options = {}) {
             }
         });
     } catch {
-        throw new Error("Cannot connect to Laravel. Make sure the backend is running on port 8000.");
+        throw new Error(
+            "Cannot connect to Laravel. Make sure the backend is running on port 8000."
+        );
     }
 
     const result = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        throw new Error(result.message || `Request failed (${response.status})`);
+        const validationErrors = result.errors
+            ? Object.values(result.errors).flat().join("\n")
+            : "";
+
+        throw new Error(
+            validationErrors ||
+            result.message ||
+            `Request failed (${response.status})`
+        );
     }
 
     return result;
@@ -65,8 +76,193 @@ function formatDate(value) {
         : date.toLocaleString("en-IN");
 }
 
-function showMessage(message) {
-    alert(message);
+// ==========================================
+// NEAT TOAST NOTIFICATIONS
+// ==========================================
+
+function showMessage(message, type = "success") {
+    let container = document.getElementById("toastContainer");
+
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "toastContainer";
+
+        Object.assign(container.style, {
+            position: "fixed",
+            top: "25px",
+            right: "25px",
+            zIndex: "99999",
+            display: "flex",
+            flexDirection: "column",
+            gap: "12px",
+            maxWidth: "calc(100vw - 30px)"
+        });
+
+        document.body.appendChild(container);
+    }
+
+    const isError = type === "error";
+    const toast = document.createElement("div");
+
+    const icon = isError ? "✕" : "✓";
+
+    toast.innerHTML = `
+        <span style="
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            width:25px;
+            height:25px;
+            border-radius:50%;
+            background:${isError ? "#dc3545" : "#28a745"};
+            color:white;
+            font-size:14px;
+            flex-shrink:0;
+        ">${icon}</span>
+
+        <span>${escapeHTML(message)}</span>
+    `;
+
+    Object.assign(toast.style, {
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        background: isError ? "#fff1f1" : "#effff4",
+        color: isError ? "#b42318" : "#187a3d",
+        border: `1px solid ${isError ? "#f5b5b5" : "#b7ebc6"}`,
+        padding: "13px 18px",
+        minWidth: "260px",
+        maxWidth: "380px",
+        borderRadius: "10px",
+        boxShadow: "0 5px 20px rgba(0,0,0,0.12)",
+        fontSize: "14px",
+        fontWeight: "500",
+        opacity: "0",
+        transform: "translateX(25px)",
+        transition: "all 0.3s ease"
+    });
+
+    container.appendChild(toast);
+
+    requestAnimationFrame(() => {
+        toast.style.opacity = "1";
+        toast.style.transform = "translateX(0)";
+    });
+
+    setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateX(25px)";
+
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// ==========================================
+// CUSTOM DELETE CONFIRMATION
+// ==========================================
+
+function showConfirm(message) {
+    return new Promise(resolve => {
+        const overlay = document.createElement("div");
+
+        Object.assign(overlay.style, {
+            position: "fixed",
+            inset: "0",
+            background: "rgba(0,0,0,0.45)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            zIndex: "100000",
+            padding: "20px"
+        });
+
+        const modal = document.createElement("div");
+
+        Object.assign(modal.style, {
+            background: "#ffffff",
+            padding: "28px",
+            borderRadius: "14px",
+            width: "100%",
+            maxWidth: "390px",
+            boxShadow: "0 12px 40px rgba(0,0,0,0.2)",
+            textAlign: "center"
+        });
+
+        modal.innerHTML = `
+            <div style="
+                font-size:36px;
+                margin-bottom:12px;
+            ">⚠️</div>
+
+            <h3 style="
+                margin:0 0 12px;
+                color:#222;
+                font-size:20px;
+            ">Delete Quiz?</h3>
+
+            <p style="
+                color:#666;
+                font-size:14px;
+                line-height:1.6;
+                margin-bottom:25px;
+            ">${escapeHTML(message)}</p>
+
+            <div style="
+                display:flex;
+                justify-content:center;
+                gap:12px;
+            ">
+                <button type="button" id="cancelDelete"
+                    style="
+                        padding:10px 22px;
+                        border:1px solid #ddd;
+                        background:#fff;
+                        border-radius:7px;
+                        cursor:pointer;
+                        font-weight:600;
+                    ">
+                    Cancel
+                </button>
+
+                <button type="button" id="confirmDelete"
+                    style="
+                        padding:10px 22px;
+                        border:none;
+                        background:#dc3545;
+                        color:white;
+                        border-radius:7px;
+                        cursor:pointer;
+                        font-weight:600;
+                    ">
+                    Yes, Delete
+                </button>
+            </div>
+        `;
+
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        function finish(value) {
+            overlay.remove();
+            resolve(value);
+        }
+
+        modal.querySelector("#cancelDelete").addEventListener(
+            "click",
+            () => finish(false)
+        );
+
+        modal.querySelector("#confirmDelete").addEventListener(
+            "click",
+            () => finish(true)
+        );
+
+        overlay.addEventListener("click", event => {
+            if (event.target === overlay) {
+                finish(false);
+            }
+        });
+    });
 }
 
 // ==========================================
@@ -90,7 +286,7 @@ function clearLogin() {
 
 async function verifyAdmin() {
     if (!token) {
-        showMessage("Please log in using your admin account.");
+        showMessage("Please log in using your admin account.", "error");
         clearLogin();
         window.location.href = "/login.html";
         return false;
@@ -107,8 +303,9 @@ async function verifyAdmin() {
         }
 
         return true;
+
     } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, "error");
         clearLogin();
         window.location.href = "/login.html";
         return false;
@@ -154,28 +351,31 @@ async function loadDashboard() {
         }]
     ];
 
-    await Promise.all(requests.map(async ([url, render]) => {
-        try {
-            const result = await api(url);
-            render(result);
-        } catch (error) {
-            console.error(url, error.message);
+    await Promise.all(
+        requests.map(async ([url, render]) => {
+            try {
+                const result = await api(url);
+                render(result);
 
-            if (url === "/admin/students") {
-                const section = document.getElementById("students");
+            } catch (error) {
+                console.error(url, error.message);
 
-                if (section) {
-                    section.innerHTML = `
-                        <div class="content-card">
-                            <h2>Student Management</h2>
-                            <p>Unable to load students.</p>
-                            <p>${escapeHTML(error.message)}</p>
-                        </div>
-                    `;
+                if (url === "/admin/students") {
+                    const section = document.getElementById("students");
+
+                    if (section) {
+                        section.innerHTML = `
+                            <div class="content-card">
+                                <h2>Student Management</h2>
+                                <p>Unable to load students.</p>
+                                <p>${escapeHTML(error.message)}</p>
+                            </div>
+                        `;
+                    }
                 }
             }
-        }
-    }));
+        })
+    );
 }
 
 // ==========================================
@@ -226,7 +426,23 @@ function renderQuizzes() {
                     <td>${escapeHTML(quiz.duration_minutes ?? quiz.duration ?? "—")} minutes</td>
                     <td>${escapeHTML(quiz.attempts_count ?? quiz.attempts ?? 0)}</td>
                     <td>${quiz.is_published ? "Published" : escapeHTML(quiz.status || "Draft")}</td>
-                    <td>—</td>
+                    <td>
+                        <button
+                            type="button"
+                            onclick="deleteQuiz(${Number(quiz.id)})"
+                            style="
+                                background:#dc3545;
+                                color:white;
+                                border:none;
+                                padding:8px 14px;
+                                border-radius:6px;
+                                cursor:pointer;
+                                font-weight:600;
+                            "
+                        >
+                            Delete
+                        </button>
+                    </td>
                 </tr>
             `).join("")
             : '<tr><td colspan="6">No quizzes found.</td></tr>';
@@ -242,6 +458,36 @@ function renderQuizzes() {
                 </tr>
             `).join("")
             : '<tr><td colspan="3">No recent quizzes.</td></tr>';
+    }
+}
+
+// ==========================================
+// DELETE QUIZ
+// ==========================================
+
+async function deleteQuiz(id) {
+    const confirmed = await showConfirm(
+        "Are you sure you want to delete this quiz? Its questions, answers and attempts will also be deleted. This action cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    try {
+        const result = await api(`/admin/quizzes/${id}`, {
+            method: "DELETE"
+        });
+
+        showMessage(
+            result.message || "Quiz deleted successfully!"
+        );
+
+        await loadDashboard();
+
+    } catch (error) {
+        showMessage(
+            "Unable to delete quiz: " + error.message,
+            "error"
+        );
     }
 }
 
@@ -319,22 +565,85 @@ function generateQuestionFields() {
 }
 
 // ==========================================
-// CREATE QUIZ
+// CREATE QUIZ WITH 9 QUESTIONS
 // ==========================================
 
 async function createQuiz(event) {
     event.preventDefault();
 
-    const title = document.getElementById("quizTitle")?.value.trim();
-    const duration = Number(document.getElementById("quizDuration")?.value);
+    const title =
+        document.getElementById("quizTitle")?.value.trim();
+
+    const duration =
+        Number(document.getElementById("quizDuration")?.value);
+
     const description =
         document.getElementById("quizDescription")?.value.trim() || "";
+
     const totalMarks =
         Number(document.getElementById("totalMarks")?.value) || 9;
 
     if (!title || !duration || duration < 1) {
-        showMessage("Enter a quiz title and valid duration.");
+        showMessage("Enter a quiz title and valid duration.", "error");
         return;
+    }
+
+    if (!Number.isInteger(totalMarks) || totalMarks < 9) {
+        showMessage("Total marks must be a whole number of at least 9.", "error");
+        return;
+    }
+
+    const questions = [];
+
+    for (let number = 1; number <= 9; number++) {
+        const questionText =
+            document.getElementById(`question${number}`)?.value.trim();
+
+        const correctAnswer =
+            document.getElementById(`correct${number}`)?.value;
+
+        if (!questionText) {
+            showMessage(`Please enter Question ${number}.`, "error");
+            return;
+        }
+
+        if (!correctAnswer) {
+            showMessage(
+                `Please select the correct answer for Question ${number}.`,
+                "error"
+            );
+            return;
+        }
+
+        const answers = ["A", "B", "C", "D"].map(option => {
+            const answerText =
+                document.getElementById(
+                    `q${number}option${option}`
+                )?.value.trim();
+
+            return {
+                answer_text: answerText,
+                is_correct: option === correctAnswer
+            };
+        });
+
+        if (answers.some(answer => !answer.answer_text)) {
+            showMessage(
+                `Please fill all four options for Question ${number}.`,
+                "error"
+            );
+            return;
+        }
+
+        const questionMarks =
+            Math.floor(totalMarks / 9) +
+            (number <= totalMarks % 9 ? 1 : 0);
+
+        questions.push({
+            question_text: questionText,
+            marks: questionMarks,
+            answers
+        });
     }
 
     try {
@@ -344,18 +653,24 @@ async function createQuiz(event) {
                 title,
                 description,
                 duration_minutes: duration,
-                total_marks: totalMarks
+                total_marks: totalMarks,
+                questions
             })
         });
 
-        showMessage(result.message || "Quiz details created successfully.");
+        showMessage(
+            result.message ||
+            "Quiz and all 9 questions created successfully!"
+        );
 
         document.getElementById("quizForm")?.reset();
+
         generateQuestionFields();
+
         await loadDashboard();
 
     } catch (error) {
-        showMessage("Quiz creation failed: " + error.message);
+        showMessage("Quiz creation failed: " + error.message, "error");
     }
 }
 
@@ -566,7 +881,9 @@ function setupNavigation() {
 
             const target = document.getElementById(page);
 
-            if (target) target.style.display = "block";
+            if (target) {
+                target.style.display = "block";
+            }
         });
     });
 
@@ -586,16 +903,19 @@ function setupNavigation() {
 // ==========================================
 
 function setupLogout() {
-    document.getElementById("logoutBtn")?.addEventListener("click", async () => {
-        try {
-            await api("/logout", { method: "POST" });
-        } catch (error) {
-            console.warn("Logout API:", error.message);
-        }
+    document.getElementById("logoutBtn")?.addEventListener(
+        "click",
+        async () => {
+            try {
+                await api("/logout", { method: "POST" });
+            } catch (error) {
+                console.warn("Logout API:", error.message);
+            }
 
-        clearLogin();
-        window.location.href = "/login.html";
-    });
+            clearLogin();
+            window.location.href = "/login.html";
+        }
+    );
 }
 
 // ==========================================
