@@ -4,86 +4,79 @@ A full-stack online quiz application developed as part of the Cynaris Full Stack
 
 ## Project Overview
 
-QuizPro is an online examination platform where students can register, log in, attempt timed quizzes, view scores, review correct answers, and check leaderboard rankings.
-
-Administrators can create and manage quizzes.
+QuizPro allows students to take online MCQ tests, view their scores, review correct answers and check leaderboard rankings. Administrators can create and manage quizzes.
 
 ## Features
 
-### Student Module
-- Student registration and login
-- View available quizzes
-- Attempt timed MCQ quizzes
-- Automatic quiz submission when time expires
-- View scores and results
-- Review submitted answers with correct answers
-- View top 10 leaderboard
+### Student
+- Student registration and login.
+- View available published quizzes.
+- Take timed quizzes.
+- Submit quizzes and view scores.
+- Review selected answers and correct answers.
+- View leaderboard rankings and points.
 
-### Admin Module
-- Admin dashboard
-- Create quizzes with multiple-choice questions
-- Delete quizzes
-- View student information
-- View login history and activities
-- View leaderboard
+### Admin
+- Admin login and dashboard.
+- Create quizzes with multiple-choice questions.
+- Publish and manage quizzes.
+- Delete quizzes.
+- View student and leaderboard information.
 
 ## Technologies Used
-- HTML
-- CSS
-- JavaScript
-- PHP
-- Laravel
-- MySQL
-- Laravel Sanctum
-- Postman
 
-## Local Setup
+- Frontend: HTML, CSS, JavaScript
+- Backend: PHP, Laravel
+- Database: MySQL
+- API: REST API
+- Tools: VS Code, Postman, Git and GitHub
 
-### Backend
+## Project Structure
+
+```text
+QuizPro Online Tests/
+├── backend/
+│   ├── app/
+│   ├── database/
+│   ├── routes/
+│   └── .env.example
+├── frontend/
+│   ├── admin/
+│   ├── student/
+│   ├── quiz/
+│   ├── login.html
+│   ├── login.css
+│   └── login.js
+└── README.md
+```
+
+## Local Setup Instructions
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/gunashree162206-hash/QuizPro-Online-Tests.git
+cd QuizPro-Online-Tests
+```
+
+### 2. Configure Laravel Backend
 
 ```bash
 cd backend
 composer install
 ```
 
-Configure your `.env` file with your MySQL database details.
+Copy `.env.example` to `.env` and configure your MySQL database:
 
-```bash
-php artisan key:generate
-php artisan migrate
-php artisan serve
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=quizpro_db
+DB_USERNAME=root
+DB_PASSWORD=
 ```
 
-Backend API: `http://127.0.0.1:8000/api`
+Generate the application key:
 
-### Frontend
-
-Open the frontend folder in Visual Studio Code and run the frontend using Live Server or your configured local server.
-
-## Week 3 Acceptance Criteria
-
-| Requirement | Status |
-|---|---|
-| Score stored in database | Completed |
-| Review mode shows correct answers | Completed |
-| Leaderboard functional | Completed |
-
-## Testing
-- Verified quiz score storage.
-- Tested answer review functionality.
-- Tested leaderboard display.
-- Tested admin quiz creation and deletion.
-
-## Repository
-
-GitHub: https://github.com/gunashree162206-hash/QuizPro-Online-Tests
-
-## Demo
-
-Demo video: To be added.
-
-## Internship
-
-Cynaris Solutions  
-Full Stack Development Intern  
-Project: QuizPro Online Tests
+```bash
