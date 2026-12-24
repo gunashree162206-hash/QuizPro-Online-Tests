@@ -1,5 +1,5 @@
 
-const API = "http://127.0.0.1:8000/api";
+const API = "https://quizpro-online-tests-production.up.railway.app/api";
 const token = localStorage.getItem("quizproToken");
 
 let quizzes = [];

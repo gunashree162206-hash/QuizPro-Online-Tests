@@ -155,7 +155,7 @@ const questionBank = {
 // SELECT QUESTIONS
 // ============================================
 
-const API_URL = window.QUIZPRO_API_URL || "http://127.0.0.1:8000/api";
+const API_URL = "https://quizpro-online-tests-production.up.railway.app/api";
 const authToken = localStorage.getItem("quizproToken") || "";
 const studentName = localStorage.getItem("quizproName") || "Student";
 
