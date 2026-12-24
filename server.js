@@ -14,27 +14,22 @@ app.get("/", (req, res) => {
     res.sendFile(path.join(ROOT, "login.html"));
 });
 
-// Admin page
+// Admin dashboard
 app.get("/admin-dashboard.html", (req, res) => {
     res.sendFile(path.join(ROOT, "admin", "admin-dashboard.html"));
 });
 
-// Admin CSS and JS
-app.use("/admin", express.static(path.join(ROOT, "admin")));
-
-// Student page
+// Student dashboard
 app.get("/student-dashboard.html", (req, res) => {
     res.sendFile(path.join(ROOT, "student", "student-dashboard.html"));
 });
 
-// Student CSS and JS
-app.use("/student", express.static(path.join(ROOT, "student")));
-
-// Other frontend files
+// Static frontend files
 app.use(express.static(ROOT, { index: false }));
 
-// Start server
 app.listen(PORT, "0.0.0.0", () => {
     console.log("QuizPro Express Server Running!");
-    console.log(`Port: ${PORT}`);
+    console.log(`Login: http://localhost:${PORT}`);
+    console.log(`Admin: http://localhost:${PORT}/admin-dashboard.html`);
+    console.log(`Student: http://localhost:${PORT}/student-dashboard.html`);
 });

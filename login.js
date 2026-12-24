@@ -1,5 +1,5 @@
 
-const API_URL = "https://quizpro-online-tests-production.up.railway.app/api";
+const API_URL = "http://127.0.0.1:8000/api";
 
 document.addEventListener("DOMContentLoaded", () => {
     const loginForm = document.getElementById("loginForm");

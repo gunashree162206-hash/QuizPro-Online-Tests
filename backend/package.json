@@ -15,5 +15,15 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
-    }
+    },
+    "name": "backend",
+    "version": "1.0.0",
+    "description": "QuizPro is an online quiz management system developed using Laravel, PHP and MySQL.",
+    "main": "vite.config.js",
+    "directories": {
+        "test": "tests"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC"
 }
