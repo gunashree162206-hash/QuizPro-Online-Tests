@@ -5,7 +5,6 @@
 // Complete Dashboard + Laravel API
 // ==========================================
 
-
 // ==========================================
 // 1. STUDENT LOGIN CHECK
 // ==========================================
@@ -17,12 +16,19 @@ if (
     window.location.href = "/login.html";
 }
 
-
 // ==========================================
-// 2. STUDENT DETAILS
+// 2. API CONFIGURATION
 // ==========================================
 
-const API= "http://127.0.0.1:8000/api";
+const API_URL = window.QUIZPRO_API_URL ||
+    (
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.protocol === "file:"
+    )
+        ? (window.QUIZPRO_API_URL || "http://127.0.0.1:8000/api")
+        : "https://quizpro-backend-eaz2.onrender.com/api";
+
 const authToken = localStorage.getItem("quizproToken") || "";
 
 let backendQuizMap = {};
@@ -73,7 +79,6 @@ function displayStudentDetails() {
         setText(id, value);
     });
 }
-
 
 // ==========================================
 // 3. DASHBOARD NAVIGATION
@@ -133,7 +138,6 @@ document.querySelectorAll("[data-open-section]").forEach(button => {
 addClick("exploreQuizzesBtn", () => {
     showSection("quizzesSection");
 });
-
 
 // ==========================================
 // 4. LEVEL SYSTEM
@@ -304,7 +308,6 @@ addClick("quizBackToSubjects", () => {
     if (panel) panel.hidden = true;
 });
 
-
 // ==========================================
 // 5. LOAD QUIZZES FROM LARAVEL API
 // ==========================================
@@ -414,10 +417,9 @@ async function loadAvailableQuizzes() {
         console.error("Quiz loading error:", error);
 
         container.textContent =
-            "Could not load quizzes. Please check that the Laravel server is running and try refreshing.";
+            "Could not load quizzes. Please check your internet connection and try refreshing.";
     }
 }
-
 
 // ==========================================
 // 6. QUIZ RESULTS
@@ -464,7 +466,6 @@ async function syncBackendResults() {
             if (attemptsJson.success && Array.isArray(attemptsJson.data)) {
                 backendResults = attemptsJson.data;
 
-                // Sync level progress from backend results.
                 const progress = getProgress();
 
                 if (!progress[studentEmail]) {
@@ -581,7 +582,6 @@ function getCorrectCount(result) {
     return Math.round(getResultPercentage(result) / 10);
 }
 
-// Each correct answer earns 10 points.
 function getResultPoints(result) {
     return Math.max(0, getCorrectCount(result)) * 10;
 }
@@ -668,7 +668,6 @@ function displayAllResults(results) {
     `).join("");
 }
 
-
 // ==========================================
 // 7. ACHIEVEMENTS
 // ==========================================
@@ -735,7 +734,6 @@ function displayAchievements(results) {
         `;
     }).join("");
 }
-
 
 // ==========================================
 // 8. LEADERBOARD
@@ -900,7 +898,6 @@ function displayLeaderboard() {
     }).join("");
 }
 
-
 // ==========================================
 // 9. LEADERBOARD TABS AND FILTERS
 // ==========================================
@@ -920,7 +917,6 @@ document.querySelectorAll(".ranking-tab").forEach(button => {
 
 addChange("leaderboardSubject", displayLeaderboard);
 addChange("leaderboardLevel", displayLeaderboard);
-
 
 // ==========================================
 // 10. HELPERS
@@ -947,7 +943,6 @@ function escapeHTML(value) {
         "'": "&#39;"
     })[character]);
 }
-
 
 // ==========================================
 // 11. LOGOUT
@@ -976,7 +971,6 @@ addClick("logoutBtn", async () => {
 
     window.location.href = "/login.html";
 });
-
 
 // ==========================================
 // 12. START DASHBOARD
