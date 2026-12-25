@@ -1,56 +1,96 @@
 # QuizPro Online Tests
 
-A full-stack online examination and quiz management application developed as part of the Cynaris Full Stack Development Internship.
+A full-stack online examination and quiz management platform developed as part of the Cynaris Full Stack Development Internship.
 
 ## Project Overview
 
-QuizPro is an online examination platform where students can register, log in, attempt timed multiple-choice quizzes, view scores, review correct answers and check leaderboard rankings.
+QuizPro Online Tests is a web-based examination platform that allows students to take multiple-choice quizzes, complete timed assessments, view scores, review answers and compare their performance through a leaderboard.
 
-Administrators can create and manage quizzes.
+Administrators can manage quizzes and monitor student activities through an admin dashboard.
 
-## Features
+## Key Features
 
 ### Student Module
 - Student registration and login
-- Secure authentication
+- Secure authentication using Laravel Sanctum
 - View available quizzes
-- Attempt timed MCQ quizzes
-- Automatic quiz submission when time expires
-- View scores and results
+- Subject-wise and difficulty-based quizzes
+- Timed multiple-choice examinations
+- Countdown timer and automatic submission on timeout
+- Automatic score calculation
+- Score storage in the database
 - Review selected answers and correct answers
-- View top 10 leaderboard rankings
+- Top 10 student leaderboard
 
 ### Admin Module
-- Admin login and dashboard
-- Create quizzes with multiple-choice questions
-- Publish and manage quizzes
-- Delete quizzes
+- Admin authentication
+- Admin dashboard
+- Create and manage quizzes
+- Add multiple-choice questions and answers
+- Publish and delete quizzes
 - View student information
-- View login history and activities
+- View student activities and login history
 - View leaderboard information
 
 ## Technologies Used
-- HTML
-- CSS
-- JavaScript
-- PHP
-- Laravel
-- MySQL
-- Laravel Sanctum
-- REST API
-- Postman
-- Git and GitHub
+
+| Category | Technologies |
+|---|---|
+| Frontend | HTML, CSS, JavaScript |
+| Backend | PHP, Laravel |
+| Database | PostgreSQL (production), MySQL (local, if configured) |
+| Authentication | Laravel Sanctum |
+| API | REST API |
+| Testing | Postman, Laravel Tests |
+| Version Control | Git, GitHub |
+| Deployment | Render / Railway (verify current hosting) |
+
+## Project Structure
+
+```text
+QuizPro-Online-Tests/
+│
+├── backend/
+│   ├── app/
+│   ├── routes/
+│   ├── database/
+│   ├── tests/
+│   └── ...
+│
+├── admin/
+├── student/
+├── quiz/
+├── index.html
+├── login.html
+├── README.md
+└── ...
+```
 
 ## Installation and Local Setup
 
-### Backend Setup
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/gunashree162206-hash/QuizPro-Online-Tests.git
+cd QuizPro-Online-Tests
+```
+
+### 2. Backend Setup
 
 ```bash
 cd backend
 composer install
 ```
 
-Create a `.env` file using `.env.example` and configure your local MySQL database.
+Create your environment file:
+
+```bash
+copy .env.example .env
+```
+
+Configure your local database in `.env`.
+
+Example MySQL configuration:
 
 ```env
 DB_CONNECTION=mysql
@@ -67,7 +107,7 @@ Generate the application key:
 php artisan key:generate
 ```
 
-Run migrations:
+Run database migrations:
 
 ```bash
 php artisan migrate
@@ -79,110 +119,18 @@ Start the Laravel server:
 php artisan serve
 ```
 
-Backend API: `http://127.0.0.1:8000/api`
+Backend API:
 
-### Frontend Setup
+`http://127.0.0.1:8000/api`
 
-Open the frontend folder in Visual Studio Code and run the application using Live Server or your configured local development server.
+### 3. Frontend Setup
 
-Ensure the frontend API configuration points to the correct backend URL.
+Open the project folder in Visual Studio Code.
 
-## API Features
-- Student registration and login
-- Student profile retrieval
-- Quiz listing and details
-- Quiz attempt creation
-- Quiz submission
-- Score calculation and storage
-- Answer review
-- Admin quiz creation and deletion
-- Leaderboard retrieval
+Run the frontend using Live Server or your configured local development server.
 
-## Testing
+Make sure the API configuration points to the correct backend URL.
 
-- Student registration and login
-- Admin authentication
-- Quiz creation and management
-- Quiz listing
-- Timed quiz attempts
-- Quiz submission
-- Score calculation and database storage
-- Answer review with correct answers
-- Leaderboard functionality
+## API Functionalities
 
-API testing was performed using Postman.
-
-## Week 3 Acceptance Criteria
-
-| Requirement | Status |
-|---|---|
-| Score stored in database | Completed |
-| Review mode displays correct answers | Completed |
-| Leaderboard functionality | Completed |
-
-## Week 4 - Final Integration and Deployment
-
-### Deliverables
-- Frontend and backend integration
-- End-to-end feature testing
-- Error handling and empty states
-- Student and admin workflow verification
-- Backend deployment
-- Frontend deployment
-- Final project demonstration
-- Project documentation and reflection
-
-### Deployment Information
-
-**Backend Hosting:** Railway
-
-**Backend URL:** https://quizpro-online-tests-production.up.railway.app
-
-**Frontend URL:** Pending successful deployment.
-
-Note: Backend database configuration and live API functionality must be verified before considering the deployment complete.
-
-## Project Demonstration
-
-The 2-minute demonstration will cover:
-
-1. Student registration and login
-2. Available quizzes
-3. Timed quiz attempt and submission
-4. Score and answer review
-5. Leaderboard
-6. Admin dashboard and quiz management
-
-**Demo Video:** To be added.
-
-## Learning Outcomes
-
-- Frontend development using HTML, CSS and JavaScript
-- Backend development using PHP and Laravel
-- REST API development and integration
-- Database design and management
-- Authentication using Laravel Sanctum
-- API testing using Postman
-- Version control using Git and GitHub
-- Application deployment and debugging
-- Full-stack application development
-
-## Project Repository
-
-GitHub: https://github.com/gunashree162206-hash/QuizPro-Online-Tests
-
-## Internship Details
-
-**Organization:** Cynaris Solutions
-
-**Internship:** Full Stack Development Intern
-
-**Duration:** 1 Month
-
-**Project:** QuizPro Online Tests
-
-**Level:** Beginner
-
----
-
-Developed as part of the Cynaris Full Stack Development Internship.
+The Laravel
