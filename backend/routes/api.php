@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Http\Request;
@@ -15,8 +14,10 @@ use App\Http\Controllers\QuizSubmissionController;
 // STUDENT AUTHENTICATION
 // ==========================================
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::middleware('throttle:30,1')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+});
 
 // ==========================================
 // PUBLIC QUIZ APIs
@@ -42,6 +43,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/student/profile', [AuthController::class, 'profile']);
 
     Route::post('/quizzes/{id}/start', [QuizController::class, 'start']);
+
+    Route::post('/attempts/{id}/answers', [QuizSubmissionController::class, 'saveAnswer']);
 
     Route::post('/attempts/{id}/submit', [QuizSubmissionController::class, 'submit']);
 

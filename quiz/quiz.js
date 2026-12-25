@@ -155,8 +155,16 @@ const questionBank = {
 // SELECT QUESTIONS
 // ============================================
 
-const API_URL = "http://127.0.0.1:8000/api";
-const authToken = localStorage.getItem("quizproToken") ||"";
+const API_URL =
+    window.QUIZPRO_API_URL ||
+    (
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.protocol === "file:"
+            ? "http://127.0.0.1:8000/api"
+            : "https://quizpro-backend-eaz2.onrender.com/api"
+    );
+const authToken = localStorage.getItem("quizproToken") || "";
 const studentName = localStorage.getItem("quizproName") || "Student";
 
 const subjectQuestions = questionBank[subject];
@@ -263,8 +271,10 @@ function displayQuestion() {
             }
 
             button.addEventListener("click", () => {
+                if (submitted) return;
                 userAnswers[currentQuestion] = index;
                 displayQuestion();
+                saveSelectedAnswer(question.id, option.id);
             });
 
             optionsContainer.appendChild(button);
@@ -374,9 +384,15 @@ function updateTimer() {
         timerBox.classList.toggle("warning", timeLeft <= 30);
     }
 
-    // Auto-submit when time is up
-    if (timeLeft <= 1) {
+    // Auto-submit when server-synced timer expires
+    if (timeLeft <= 0) {
         clearInterval(timerInterval);
+        setStatusMessage("Time is up! Your quiz is being automatically submitted...", true);
+        if (optionsContainer) {
+            optionsContainer.querySelectorAll("button").forEach(btn => {
+                btn.disabled = true;
+            });
+        }
         submitQuiz(true);
     }
 }
@@ -462,6 +478,37 @@ async function resolveQuizId() {
     );
 
     return activeQuizId;
+}
+
+async function saveSelectedAnswer(questionId, answerId) {
+    if (!attemptId || !authToken || submitted) return;
+
+    try {
+        const res = await fetch(`${API_URL}/attempts/${attemptId}/answers`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "Authorization": `Bearer ${authToken}`
+            },
+            body: JSON.stringify({
+                question_id: questionId,
+                answer_id: answerId
+            })
+        });
+
+        if (res.status === 409) {
+            const payload = await readApiJson(res).catch(() => ({}));
+            if (payload.status === "expired" && !submitted) {
+                submitted = true;
+                clearInterval(timerInterval);
+                setStatusMessage("Time expired on the server. Redirecting to your result...", true);
+                window.location.href = `/quiz/result.html?attempt_id=${encodeURIComponent(attemptId)}`;
+            }
+        }
+    } catch (error) {
+        console.warn("Auto-save skipped (will send on submit):", error);
+    }
 }
 
 // ============================================
@@ -575,11 +622,29 @@ async function initBackendQuiz() {
 
         userAnswers = new Array(questions.length).fill(null);
 
+        // Restore previously saved answers when resuming an active attempt
+        const savedAnswersMap = startJson.data.saved_answers;
+        if (savedAnswersMap && typeof savedAnswersMap === "object") {
+            questions.forEach((question, qIndex) => {
+                const savedAnswerId = Number(savedAnswersMap[question.id] ?? savedAnswersMap[String(question.id)]);
+                if (savedAnswerId) {
+                    const optIndex = question.options.findIndex(opt => Number(opt.id) === savedAnswerId);
+                    if (optIndex !== -1) {
+                        userAnswers[qIndex] = optIndex;
+                    }
+                }
+            });
+        }
+
         if (quizTitle && quizJson.data.title) {
             quizTitle.textContent = quizJson.data.title;
         }
 
-        setStatusMessage("");
+        if (startJson.data.resumed) {
+            setStatusMessage("Resumed your active attempt. Timer continued from server.");
+        } else {
+            setStatusMessage("");
+        }
 
         displayQuestion();
         startTimerLoop();
@@ -677,7 +742,14 @@ async function submitQuiz(isAutoSubmit = false) {
 
         const submitData = await readApiJson(response);
 
-        if (!response.ok && response.status !== 409) {
+        // If attempt was already submitted or closed by server expiry, open real DB result
+        if (response.status === 409) {
+            window.location.href =
+                `/quiz/result.html?attempt_id=${encodeURIComponent(attemptId)}`;
+            return;
+        }
+
+        if (!response.ok) {
             throw new Error(
                 submitData.message || "Failed to submit quiz."
             );
@@ -693,34 +765,23 @@ async function submitQuiz(isAutoSubmit = false) {
 
         const cachedResult = {
             attempt_id: attemptId,
+            quizTitle: quizTitle?.textContent || `${subject} - ${levelName}`,
             subject,
             levelId,
             levelName,
             studentEmail,
             studentName,
             score: scorePct,
-            correctCount: Number(
-                submitData.correct_count ?? 0
-            ),
-            totalQuestions: Number(
-                submitData.total_questions ?? questions.length
-            ),
+            raw_score: Number(submitData.score ?? 0),
+            total_marks: Number(submitData.total_marks ?? questions.length),
+            correctCount: Number(submitData.correct_count ?? 0),
+            wrongCount: Number(submitData.wrong_count ?? 0),
+            unansweredCount: Number(submitData.unanswered_count ?? 0),
+            totalQuestions: Number(submitData.total_questions ?? questions.length),
             passed,
             status: submitData.status || "submitted",
-            date: new Date().toLocaleString()
+            date: submitData.submitted_at || new Date().toISOString()
         };
-
-        // Save result in local storage
-        const results = JSON.parse(
-            localStorage.getItem("quizproResults") || "[]"
-        );
-
-        results.push(cachedResult);
-
-        localStorage.setItem(
-            "quizproResults",
-            JSON.stringify(results)
-        );
 
         localStorage.setItem(
             "quizproLastResult",
@@ -732,39 +793,7 @@ async function submitQuiz(isAutoSubmit = false) {
             String(attemptId)
         );
 
-        // Update level progress
-        const progress = JSON.parse(
-            localStorage.getItem("quizproLevelProgress") || "{}"
-        );
-
-        if (!progress[studentEmail]) {
-            progress[studentEmail] = {};
-        }
-
-        if (!progress[studentEmail][subject]) {
-            progress[studentEmail][subject] = {};
-        }
-
-        const oldLevel =
-            progress[studentEmail][subject][levelId] || {};
-
-        progress[studentEmail][subject][levelId] = {
-            completed: true,
-            passed: oldLevel.passed === true || passed,
-            lastScore: scorePct,
-            bestScore: Math.max(
-                oldLevel.bestScore || 0,
-                scorePct
-            ),
-            completedAt: new Date().toISOString()
-        };
-
-        localStorage.setItem(
-            "quizproLevelProgress",
-            JSON.stringify(progress)
-        );
-
-        // Save explanations locally
+        // Save explanations locally for review display
         const activeExplanations = {};
 
         questions.forEach(q => {
@@ -778,7 +807,11 @@ async function submitQuiz(isAutoSubmit = false) {
             JSON.stringify(activeExplanations)
         );
 
-        // Redirect to result page
+        if (isAutoSubmit || submitData.status === "expired") {
+            alert("Time is up! Your quiz has been automatically submitted.");
+        }
+
+        // Redirect to result page (loads authoritative data from backend)
         window.location.href =
             `/quiz/result.html?attempt_id=${encodeURIComponent(attemptId)}`;
 

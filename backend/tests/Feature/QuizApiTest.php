@@ -30,7 +30,10 @@ class QuizApiTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.0.title', 'Test Quiz');
+            ->assertJsonPath('data.0.title', 'Test Quiz')
+            ->assertJsonPath('data.0.is_published', true)
+            ->assertJsonPath('data.0.questions_count', 0)
+            ->assertJsonPath('data.0.attempts_count', 0);
     }
 
     public function test_quiz_details_include_questions_and_answers(): void
@@ -66,7 +69,8 @@ class QuizApiTest extends TestCase
             ->assertJsonPath(
                 'data.questions.0.answers.0.answer_text',
                 'Hyper Text Markup Language'
-            );
+            )
+            ->assertJsonMissingPath('data.questions.0.answers.0.is_correct');
     }
 
     public function test_question_bank_seeder_imports_90_questions_idempotently(): void
@@ -147,12 +151,15 @@ class QuizApiTest extends TestCase
             ->assertJsonPath('data.unansweredCount', 0)
             ->assertJsonCount(10, 'data.review');
 
-        // 6. Attempt history & leaderboard
+        // 6. Attempt history & leaderboard (no email leak)
         $history = $this->withHeaders($headers)->getJson('/api/attempts');
         $history->assertOk()->assertJsonCount(1, 'data');
 
         $leaderboard = $this->withHeaders($headers)->getJson('/api/leaderboard');
-        $leaderboard->assertOk()->assertJsonPath('data.0.points', 70);
+        $leaderboard->assertOk()
+            ->assertJsonPath('data.0.points', 70)
+            ->assertJsonPath('data.0.rank', 1)
+            ->assertJsonMissingPath('data.0.studentEmail');
     }
 
     public function test_server_side_timer_expiry_closes_attempt_even_with_empty_answers(): void
@@ -182,5 +189,292 @@ class QuizApiTest extends TestCase
             ->assertJsonPath('score', 0);
 
         $this->assertEquals('expired', $attempt->fresh()->status);
+    }
+
+    public function test_refresh_resumes_active_attempt_without_resetting_timer_and_preserves_saved_answers(): void
+    {
+        $this->seed(QuestionBankSeeder::class);
+        $user = User::factory()->create(['role' => 'student']);
+        $headers = ['Authorization' => 'Bearer ' . $user->createToken('student')->plainTextToken];
+        $quiz = Quiz::where('title', 'Computer Fundamentals - Beginner')->firstOrFail();
+        $firstQuestion = Question::with('answers')->where('quiz_id', $quiz->id)->orderBy('id')->firstOrFail();
+        $correctAnswer = $firstQuestion->answers->firstWhere('is_correct', true);
+
+        $start1 = $this->withHeaders($headers)->postJson("/api/quizzes/{$quiz->id}/start");
+        $start1->assertCreated()->assertJsonPath('data.resumed', false);
+        $attemptId = $start1->json('data.attempt_id');
+        $expiresAt = $start1->json('data.expires_at');
+
+        // Auto-save an answer before refresh
+        $this->withHeaders($headers)->postJson("/api/attempts/{$attemptId}/answers", [
+            'question_id' => $firstQuestion->id,
+            'answer_id' => $correctAnswer->id,
+        ])->assertOk()->assertJsonPath('success', true);
+
+        // Simulate page refresh calling /start again
+        $start2 = $this->withHeaders($headers)->postJson("/api/quizzes/{$quiz->id}/start");
+        $start2->assertOk()
+            ->assertJsonPath('data.resumed', true)
+            ->assertJsonPath('data.attempt_id', $attemptId)
+            ->assertJsonPath('data.expires_at', $expiresAt)
+            ->assertJsonPath("data.saved_answers.{$firstQuestion->id}", $correctAnswer->id);
+
+        $this->assertEquals(1, QuizAttempt::where('user_id', $user->id)->count());
+    }
+
+    public function test_post_expiry_answers_are_rejected_and_only_pre_expiry_saved_answers_are_scored(): void
+    {
+        $this->seed(QuestionBankSeeder::class);
+        $user = User::factory()->create(['role' => 'student']);
+        $headers = ['Authorization' => 'Bearer ' . $user->createToken('student')->plainTextToken];
+        $quiz = Quiz::where('title', 'Web Development - Beginner')->firstOrFail();
+        $questions = Question::with('answers')->where('quiz_id', $quiz->id)->orderBy('id')->get();
+
+        $attempt = QuizAttempt::create([
+            'quiz_id' => $quiz->id,
+            'user_id' => $user->id,
+            'started_at' => now()->subMinutes(15),
+            'expires_at' => now()->addMinutes(5),
+            'score' => 0,
+            'status' => 'in_progress',
+        ]);
+
+        // Save 1 correct answer BEFORE expiry
+        $q0 = $questions[0];
+        $a0 = $q0->answers->firstWhere('is_correct', true);
+        $this->withHeaders($headers)->postJson("/api/attempts/{$attempt->id}/answers", [
+            'question_id' => $q0->id,
+            'answer_id' => $a0->id,
+        ])->assertOk();
+
+        // Force expiry on the server
+        $attempt->update(['expires_at' => now()->subMinute()]);
+
+        // Attempt to save another answer after expiry -> rejected with 409 and attempt closed
+        $q1 = $questions[1];
+        $a1 = $q1->answers->firstWhere('is_correct', true);
+        $lateSave = $this->withHeaders($headers)->postJson("/api/attempts/{$attempt->id}/answers", [
+            'question_id' => $q1->id,
+            'answer_id' => $a1->id,
+        ]);
+        $lateSave->assertStatus(409)->assertJsonPath('status', 'expired');
+
+        // Only the 1 pre-expiry answer should be scored
+        $this->assertEquals('expired', $attempt->fresh()->status);
+        $this->assertEquals(1, $attempt->fresh()->score);
+        $this->assertEquals(1, DB::table('user_answers')->where('quiz_attempt_id', $attempt->id)->count());
+    }
+
+    public function test_duplicate_submission_and_cross_student_access_are_blocked(): void
+    {
+        $this->seed(QuestionBankSeeder::class);
+        $studentA = User::factory()->create(['role' => 'student']);
+        $studentB = User::factory()->create(['role' => 'student']);
+        $headersA = ['Authorization' => 'Bearer ' . $studentA->createToken('a')->plainTextToken];
+        $headersB = ['Authorization' => 'Bearer ' . $studentB->createToken('b')->plainTextToken];
+
+        $quiz = Quiz::where('title', 'General Knowledge - Beginner')->firstOrFail();
+        $attemptId = $this->withHeaders($headersA)->postJson("/api/quizzes/{$quiz->id}/start")->json('data.attempt_id');
+
+        // First submit succeeds
+        $this->withHeaders($headersA)->postJson("/api/attempts/{$attemptId}/submit", [
+            'answers' => [],
+        ])->assertOk()->assertJsonPath('status', 'submitted');
+
+        // Duplicate submit returns 409
+        $this->withHeaders($headersA)->postJson("/api/attempts/{$attemptId}/submit", [
+            'answers' => [],
+        ])->assertStatus(409);
+
+        // Student B cannot view Student A's attempt or submit to it
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders($headersB)->getJson("/api/attempts/{$attemptId}")->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders($headersB)->postJson("/api/attempts/{$attemptId}/submit", ['answers' => []])->assertNotFound();
+    }
+
+    public function test_weighted_marks_and_leaderboard_filters_ties_and_privacy(): void
+    {
+        $quizGk = Quiz::create([
+            'title' => 'General Knowledge - Beginner',
+            'description' => 'Weighted GK',
+            'duration_minutes' => 10,
+            'total_marks' => 6,
+            'is_published' => true,
+        ]);
+        $q1 = Question::create(['quiz_id' => $quizGk->id, 'question_text' => 'Q1', 'marks' => 4]);
+        $q1Right = Answer::create(['question_id' => $q1->id, 'answer_text' => 'R1', 'is_correct' => true]);
+        Answer::create(['question_id' => $q1->id, 'answer_text' => 'W1', 'is_correct' => false]);
+
+        $q2 = Question::create(['quiz_id' => $quizGk->id, 'question_text' => 'Q2', 'marks' => 2]);
+        $q2Right = Answer::create(['question_id' => $q2->id, 'answer_text' => 'R2', 'is_correct' => true]);
+        $q2Wrong = Answer::create(['question_id' => $q2->id, 'answer_text' => 'W2', 'is_correct' => false]);
+
+        $quizWeb = Quiz::create([
+            'title' => 'Web Development - Advanced',
+            'description' => 'Web Adv',
+            'duration_minutes' => 20,
+            'total_marks' => 2,
+            'is_published' => true,
+        ]);
+        $wq1 = Question::create(['quiz_id' => $quizWeb->id, 'question_text' => 'WQ1', 'marks' => 2]);
+        $wq1Right = Answer::create(['question_id' => $wq1->id, 'answer_text' => 'WR1', 'is_correct' => true]);
+        Answer::create(['question_id' => $wq1->id, 'answer_text' => 'WW1', 'is_correct' => false]);
+
+        $alice = User::factory()->create(['name' => 'Alice', 'role' => 'student']);
+        $bob = User::factory()->create(['name' => 'Bob', 'role' => 'student']);
+        $carol = User::factory()->create(['name' => 'Carol', 'role' => 'student']);
+
+        $hAlice = ['Authorization' => 'Bearer ' . $alice->createToken('a')->plainTextToken];
+        $hBob = ['Authorization' => 'Bearer ' . $bob->createToken('b')->plainTextToken];
+        $hCarol = ['Authorization' => 'Bearer ' . $carol->createToken('c')->plainTextToken];
+
+        // Alice: GK 1 correct (4/6 marks = 67%, 10 pts) + Web 1 correct (2/2 = 100%, 10 pts) => 20 pts total
+        $a1 = $this->withHeaders($hAlice)->postJson("/api/quizzes/{$quizGk->id}/start")->json('data.attempt_id');
+        $this->withHeaders($hAlice)->postJson("/api/attempts/{$a1}/submit", [
+            'answers' => [
+                ['question_id' => $q1->id, 'answer_id' => $q1Right->id],
+                ['question_id' => $q2->id, 'answer_id' => $q2Wrong->id],
+            ],
+        ])->assertOk()->assertJsonPath('score', 4)->assertJsonPath('total_marks', 6)->assertJsonPath('percentage', 67)->assertJsonPath('passed', true);
+
+        $a2 = $this->withHeaders($hAlice)->postJson("/api/quizzes/{$quizWeb->id}/start")->json('data.attempt_id');
+        $this->withHeaders($hAlice)->postJson("/api/attempts/{$a2}/submit", [
+            'answers' => [['question_id' => $wq1->id, 'answer_id' => $wq1Right->id]],
+        ])->assertOk()->assertJsonPath('score', 2)->assertJsonPath('percentage', 100);
+
+        // Bob: GK 2 correct (6/6 marks, 20 pts) => tied with Alice overall at rank 1
+        $this->app['auth']->forgetGuards();
+        $b1 = $this->withHeaders($hBob)->postJson("/api/quizzes/{$quizGk->id}/start")->json('data.attempt_id');
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders($hBob)->postJson("/api/attempts/{$b1}/submit", [
+            'answers' => [
+                ['question_id' => $q1->id, 'answer_id' => $q1Right->id],
+                ['question_id' => $q2->id, 'answer_id' => $q2Right->id],
+            ],
+        ])->assertOk();
+
+        // Carol: Web 1 correct (10 pts) => overall rank 3 (competition ranking: 1, 1, 3)
+        $this->app['auth']->forgetGuards();
+        $c1 = $this->withHeaders($hCarol)->postJson("/api/quizzes/{$quizWeb->id}/start")->json('data.attempt_id');
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders($hCarol)->postJson("/api/attempts/{$c1}/submit", [
+            'answers' => [['question_id' => $wq1->id, 'answer_id' => $wq1Right->id]],
+        ])->assertOk();
+
+        // Overall leaderboard: Alice & Bob tied #1 (20 pts), Carol #3 (10 pts), no email leaked
+        $overall = $this->getJson('/api/leaderboard');
+        $overall->assertOk()
+            ->assertJsonPath('data.0.rank', 1)
+            ->assertJsonPath('data.0.studentName', 'Alice')
+            ->assertJsonPath('data.0.points', 20)
+            ->assertJsonPath('data.0.attempts', 2)
+            ->assertJsonPath('data.1.rank', 1)
+            ->assertJsonPath('data.1.studentName', 'Bob')
+            ->assertJsonPath('data.1.points', 20)
+            ->assertJsonPath('data.2.rank', 3)
+            ->assertJsonPath('data.2.studentName', 'Carol')
+            ->assertJsonPath('data.2.points', 10)
+            ->assertJsonMissingPath('data.0.studentEmail');
+
+        // Filtered by subject: General Knowledge => Bob #1 (20 pts), Alice #2 (10 pts), Carol excluded
+        $gkBoard = $this->getJson('/api/leaderboard?subject=General+Knowledge');
+        $gkBoard->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.studentName', 'Bob')
+            ->assertJsonPath('data.0.points', 20)
+            ->assertJsonPath('data.1.studentName', 'Alice')
+            ->assertJsonPath('data.1.points', 10);
+
+        // Filtered by level: Advanced => Alice & Carol tied #1 (10 pts)
+        $this->app['auth']->forgetGuards();
+        $advBoard = $this->withHeaders($hCarol)->getJson('/api/leaderboard?level=advanced');
+        $advBoard->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.rank', 1)
+            ->assertJsonPath('data.1.rank', 1)
+            ->assertJsonPath('meta.my_rank', 1)
+            ->assertJsonPath('meta.my_points', 10);
+    }
+
+    public function test_admin_authorization_and_crud_endpoints(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $studentHeaders = ['Authorization' => 'Bearer ' . $student->createToken('s')->plainTextToken];
+        $adminHeaders = ['Authorization' => 'Bearer ' . $admin->createToken('a')->plainTextToken];
+
+        // Unauthenticated gets 401
+        $this->getJson('/api/admin/dashboard')->assertUnauthorized();
+        $this->getJson('/api/admin/students')->assertUnauthorized();
+        $this->postJson('/api/admin/quizzes', [])->assertUnauthorized();
+
+        // Student gets 403 on all admin routes
+        $this->withHeaders($studentHeaders)->getJson('/api/admin/dashboard')->assertForbidden();
+        $this->withHeaders($studentHeaders)->getJson('/api/admin/students')->assertForbidden();
+        $this->withHeaders($studentHeaders)->getJson('/api/admin/logins')->assertForbidden();
+        $this->withHeaders($studentHeaders)->getJson('/api/admin/activities')->assertForbidden();
+        $this->withHeaders($studentHeaders)->postJson('/api/admin/quizzes', [])->assertForbidden();
+
+        // Admin creates quiz (total_marks authoritatively computed from question marks)
+        $this->app['auth']->forgetGuards();
+        $createRes = $this->withHeaders($adminHeaders)->postJson('/api/admin/quizzes', [
+            'title' => 'Admin Sample Quiz',
+            'description' => 'Testing creation',
+            'duration_minutes' => 12,
+            'total_marks' => 999,
+            'questions' => [
+                [
+                    'question_text' => '2 + 2 = ?',
+                    'marks' => 5,
+                    'answers' => [
+                        ['answer_text' => '3', 'is_correct' => false],
+                        ['answer_text' => '4', 'is_correct' => true],
+                        ['answer_text' => '5', 'is_correct' => false],
+                        ['answer_text' => '6', 'is_correct' => false],
+                    ],
+                ],
+            ],
+        ]);
+        $createRes->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.total_marks', 5);
+
+        $quizId = $createRes->json('data.id');
+
+        // Admin views summary, students, logins, activities
+        $this->withHeaders($adminHeaders)->getJson('/api/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.total_students', 1)
+            ->assertJsonPath('data.active_quizzes', 1)
+            ->assertJsonPath('data.total_quizzes', 1);
+
+        $this->withHeaders($adminHeaders)->getJson('/api/admin/students')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->withHeaders($adminHeaders)->getJson('/api/admin/logins')->assertOk();
+        $this->withHeaders($adminHeaders)->getJson('/api/admin/activities')->assertOk();
+
+        // Admin deletes quiz
+        $this->withHeaders($adminHeaders)->deleteJson("/api/admin/quizzes/{$quizId}")
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseMissing('quizzes', ['id' => $quizId]);
+    }
+
+    public function test_invalid_login_and_validation_return_proper_error_codes(): void
+    {
+        $this->postJson('/api/register', [
+            'name' => '',
+            'email' => 'not-an-email',
+            'password' => 'short',
+        ])->assertStatus(422);
+
+        $this->postJson('/api/login', [
+            'email' => 'nobody@example.com',
+            'password' => 'wrongpass',
+        ])->assertUnauthorized();
     }
 }

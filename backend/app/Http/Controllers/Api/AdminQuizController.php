@@ -20,7 +20,7 @@ class AdminQuizController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'duration_minutes' => ['required', 'integer', 'min:1'],
+            'duration_minutes' => ['required', 'integer', 'min:1', 'max:180'],
             'total_marks' => ['required', 'integer', 'min:1'],
             'questions' => ['required', 'array', 'min:1'],
             'questions.*.question_text' => ['required', 'string'],
@@ -46,12 +46,15 @@ class AdminQuizController extends Controller
             }
         }
 
-        $quiz = DB::transaction(function () use ($validated) {
+        $computedTotalMarks = collect($validated['questions'])
+            ->sum(fn ($q) => (int) $q['marks']);
+
+        $quiz = DB::transaction(function () use ($validated, $computedTotalMarks) {
             $quiz = Quiz::create([
                 'title' => $validated['title'],
                 'description' => $validated['description'] ?? '',
                 'duration_minutes' => $validated['duration_minutes'],
-                'total_marks' => $validated['total_marks'],
+                'total_marks' => $computedTotalMarks,
                 'is_published' => true,
             ]);
 

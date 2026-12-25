@@ -1,5 +1,13 @@
 
-const API_URL = "http://127.0.0.1:8000/api";
+const API_URL =
+    window.QUIZPRO_API_URL ||
+    (
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.protocol === "file:"
+            ? "http://127.0.0.1:8000/api"
+            : "https://quizpro-backend-eaz2.onrender.com/api"
+    );
 
 document.addEventListener("DOMContentLoaded", () => {
     const loginForm = document.getElementById("loginForm");
@@ -127,6 +135,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     "quizproRole",
                     "quizproEmail",
                     "quizproName",
+                    "quizproUserId",
                     "quizproCollege",
                     "quizproPlace",
                     "quizproLoggedIn"
@@ -137,6 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 localStorage.setItem("quizproLoggedIn", "true");
                 localStorage.setItem("quizproToken", token);
                 localStorage.setItem("quizproRole", role);
+                localStorage.setItem("quizproUserId", String(user.id ?? ""));
                 localStorage.setItem("quizproEmail", user.email);
                 localStorage.setItem("quizproName", user.name);
                 localStorage.setItem("quizproCollege", user.college || "");
@@ -159,7 +169,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (submitButton) {
                     submitButton.disabled = false;
                     if (submitButton.tagName === "BUTTON") {
-                        submitButton.textContent = "Login";
+                        submitButton.innerHTML = "Sign In <span>→</span>";
                     }
                 }
             }
@@ -282,7 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (submitButton) {
                     submitButton.disabled = false;
                     if (submitButton.tagName === "BUTTON") {
-                        submitButton.textContent = "Register";
+                        submitButton.innerHTML = "Create Account <span>→</span>";
                     }
                 }
             }

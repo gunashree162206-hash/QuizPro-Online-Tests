@@ -20,20 +20,25 @@ if (
 // 2. API CONFIGURATION
 // ==========================================
 
-const API_URL = window.QUIZPRO_API_URL ||
-    (
-        window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1" ||
-        window.location.protocol === "file:"
-    )
-        ? (window.QUIZPRO_API_URL || "http://127.0.0.1:8000/api")
-        : "https://quizpro-backend-eaz2.onrender.com/api";
+const isLocalHost =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.protocol === "file:";
+
+const API_URL =
+    window.QUIZPRO_API_URL ||
+    (isLocalHost
+        ? "http://127.0.0.1:8000/api"
+        : "https://quizpro-backend-eaz2.onrender.com/api");
 
 const authToken = localStorage.getItem("quizproToken") || "";
+let currentUserId = Number(localStorage.getItem("quizproUserId")) || null;
 
 let backendQuizMap = {};
 let backendResults = null;
 let backendLeaderboard = null;
+let backendLeaderboardMeta = null;
+let backendOverallPoints = 0;
 
 const studentName = localStorage.getItem("quizproName") || "Student";
 const studentEmail = (localStorage.getItem("quizproEmail") || "").toLowerCase();
@@ -117,7 +122,7 @@ function showSection(sectionId) {
     setText("pageBreadcrumb", heading);
 
     if (sectionId === "leaderboardSection") {
-        displayLeaderboard();
+        fetchLeaderboard();
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -157,7 +162,7 @@ const levels = [
         name: "Intermediate",
         icon: "⚡",
         description: "Challenge yourself with more advanced questions.",
-        questions: 15,
+        questions: 10,
         duration: 15
     },
     {
@@ -165,7 +170,7 @@ const levels = [
         name: "Advanced",
         icon: "🏆",
         description: "Test your expertise with challenging questions.",
-        questions: 20,
+        questions: 10,
         duration: 20
     }
 ];
@@ -215,6 +220,11 @@ function showLevels(subject, panelId, titleId, containerId) {
         const saved = progress[subject]?.[level.id] || {};
         const bestScore = Number(saved.bestScore || 0);
 
+        const key = `${subject} - ${level.name}`.toLowerCase();
+        const matchedQuiz = backendQuizMap[key];
+        const questionCount = Number(matchedQuiz?.questions_count || level.questions);
+        const durationMinutes = Number(matchedQuiz?.duration_minutes || level.duration);
+
         const card = document.createElement("article");
         card.className = "level-card" + (unlocked ? "" : " locked");
 
@@ -227,7 +237,7 @@ function showLevels(subject, panelId, titleId, containerId) {
                 ${unlocked ? "🔓 Unlocked" : "🔒 Locked"}
             </span>
 
-            <p>${level.questions} Questions · ${level.duration} Minutes</p>
+            <p>${questionCount} Questions · ${durationMinutes} Minutes</p>
 
             ${bestScore > 0
                 ? `<p>Your best score: ${bestScore}%</p>`
@@ -445,7 +455,7 @@ async function syncBackendResults() {
     if (!authToken) return;
 
     try {
-        const [attemptsRes, leaderboardRes] = await Promise.all([
+        const requests = [
             fetch(`${API_URL}/attempts`, {
                 headers: {
                     "Accept": "application/json",
@@ -458,7 +468,37 @@ async function syncBackendResults() {
                     "Authorization": `Bearer ${authToken}`
                 }
             })
-        ]);
+        ];
+
+        if (!currentUserId) {
+            requests.push(
+                fetch(`${API_URL}/student/profile`, {
+                    headers: {
+                        "Accept": "application/json",
+                        "Authorization": `Bearer ${authToken}`
+                    }
+                })
+            );
+        }
+
+        const [attemptsRes, leaderboardRes, profileRes] = await Promise.all(requests);
+
+        if (profileRes && profileRes.ok) {
+            const profileJson = await profileRes.json();
+            if (profileJson.success && profileJson.data?.id) {
+                currentUserId = Number(profileJson.data.id);
+                localStorage.setItem("quizproUserId", String(currentUserId));
+            }
+        }
+
+        if (attemptsRes.status === 401) {
+            localStorage.removeItem("quizproLoggedIn");
+            localStorage.removeItem("quizproRole");
+            localStorage.removeItem("quizproToken");
+            localStorage.removeItem("quizproUserId");
+            window.location.href = "/login.html";
+            return;
+        }
 
         if (attemptsRes.ok) {
             const attemptsJson = await attemptsRes.json();
@@ -466,39 +506,38 @@ async function syncBackendResults() {
             if (attemptsJson.success && Array.isArray(attemptsJson.data)) {
                 backendResults = attemptsJson.data;
 
+                // Rebuild authoritative level progress for this student from DB attempts
                 const progress = getProgress();
-
-                if (!progress[studentEmail]) {
-                    progress[studentEmail] = {};
-                }
+                const rebuilt = {};
 
                 backendResults.forEach(item => {
                     const subj = getResultSubject(item);
                     const lvl = getResultLevel(item);
 
-                    if (!progress[studentEmail][subj]) {
-                        progress[studentEmail][subj] = {};
+                    if (!rebuilt[subj]) {
+                        rebuilt[subj] = {};
                     }
 
-                    const oldLevel =
-                        progress[studentEmail][subj][lvl] || {};
-
+                    const oldLevel = rebuilt[subj][lvl] || {};
                     const score = getResultPercentage(item);
 
-                    progress[studentEmail][subj][lvl] = {
+                    rebuilt[subj][lvl] = {
                         completed: true,
                         passed: oldLevel.passed === true || score >= 60,
-                        lastScore: score,
+                        lastScore: oldLevel.lastScore ?? score,
                         bestScore: Math.max(
                             Number(oldLevel.bestScore || 0),
                             score
                         ),
                         completedAt:
+                            oldLevel.completedAt ||
                             item.submitted_at ||
                             item.date ||
                             new Date().toISOString()
                     };
                 });
+
+                progress[studentEmail] = rebuilt;
 
                 localStorage.setItem(
                     "quizproLevelProgress",
@@ -512,6 +551,8 @@ async function syncBackendResults() {
 
             if (lbJson.success && Array.isArray(lbJson.data)) {
                 backendLeaderboard = lbJson.data;
+                backendLeaderboardMeta = lbJson.meta || null;
+                backendOverallPoints = Number(lbJson.meta?.my_points ?? 0);
             }
         }
 
@@ -634,15 +675,25 @@ function displayRecentResults(results) {
         return;
     }
 
-    container.innerHTML = results.slice(-4).reverse().map(result => `
-        <div class="result-row">
+    const ordered = Array.isArray(backendResults)
+        ? results.slice(0, 4)
+        : results.slice(-4).reverse();
+
+    container.innerHTML = ordered.map(result => {
+        const attemptLink = result.attempt_id
+            ? ` style="cursor:pointer;" onclick="window.location.href='/quiz/result.html?attempt_id=${encodeURIComponent(result.attempt_id)}'"`
+            : "";
+
+        return `
+        <div class="result-row"${attemptLink}>
             <div>
                 <strong>${escapeHTML(getResultTitle(result))}</strong>
                 <small>${formatDate(result.date || result.completedAt)}</small>
             </div>
             <span class="score-pill">${getResultPercentage(result)}%</span>
         </div>
-    `).join("");
+    `;
+    }).join("");
 }
 
 function displayAllResults(results) {
@@ -659,13 +710,23 @@ function displayAllResults(results) {
         return;
     }
 
-    container.innerHTML = results.slice().reverse().map(result => `
-        <div class="result-table-row">
+    const ordered = Array.isArray(backendResults)
+        ? results
+        : results.slice().reverse();
+
+    container.innerHTML = ordered.map(result => {
+        const attemptLink = result.attempt_id
+            ? ` style="cursor:pointer;" onclick="window.location.href='/quiz/result.html?attempt_id=${encodeURIComponent(result.attempt_id)}'"`
+            : "";
+
+        return `
+        <div class="result-table-row"${attemptLink}>
             <strong>${escapeHTML(getResultTitle(result))}</strong>
             <span>${formatDate(result.date || result.completedAt)}</span>
             <span class="score-pill">${getResultPercentage(result)}%</span>
         </div>
-    `).join("");
+    `;
+    }).join("");
 }
 
 // ==========================================
@@ -736,120 +797,110 @@ function displayAchievements(results) {
 }
 
 // ==========================================
-// 8. LEADERBOARD
+// 8. LEADERBOARD (SERVER-SIDE AUTHORITATIVE)
 // ==========================================
 
 let currentRankingView = "overall";
 
-function getLeaderboardRowPoints(result) {
+async function fetchLeaderboard() {
+    const container = getElement("leaderboardList");
+    const subjectSelect = getElement("leaderboardSubject");
+    const levelSelect = getElement("leaderboardLevel");
+
+    const params = new URLSearchParams();
+
     if (
-        result.points !== undefined &&
-        Number.isFinite(Number(result.points))
+        (currentRankingView === "subject" || currentRankingView === "overall") &&
+        subjectSelect?.value &&
+        subjectSelect.value !== "all"
     ) {
-        return Math.max(0, Number(result.points));
+        params.set("subject", subjectSelect.value);
     }
 
-    return getResultPoints(result);
-}
+    if (
+        (currentRankingView === "level" || currentRankingView === "overall") &&
+        levelSelect?.value &&
+        levelSelect.value !== "all"
+    ) {
+        params.set("level", levelSelect.value);
+    }
 
-function getLeaderboardStudents(results = null) {
-    const source = Array.isArray(results)
-        ? results
-        : (
-            Array.isArray(backendLeaderboard)
-                ? backendLeaderboard
-                : getResults()
-        );
+    const query = params.toString();
+    const url = `${API_URL}/leaderboard${query ? "?" + query : ""}`;
 
-    const students = {};
+    if (container) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <p>Loading leaderboard...</p>
+            </div>
+        `;
+    }
 
-    source.forEach(result => {
-        const email = getResultEmail(result);
-        if (!email) return;
-
-        if (!students[email]) {
-            students[email] = {
-                email,
-                name: getResultName(result),
-                points: 0,
-                attempts: 0
-            };
+    try {
+        const headers = { "Accept": "application/json" };
+        if (authToken) {
+            headers["Authorization"] = `Bearer ${authToken}`;
         }
 
-        students[email].points += getLeaderboardRowPoints(result);
-        students[email].attempts++;
-    });
+        const response = await fetch(url, { headers });
 
-    return Object.values(students);
-}
+        if (!response.ok) {
+            throw new Error(`Leaderboard returned status ${response.status}`);
+        }
 
-function getFilteredLeaderboard() {
-    const subjectFilter =
-        getElement("leaderboardSubject")?.value || "all";
+        const json = await response.json();
 
-    const levelFilter =
-        getElement("leaderboardLevel")?.value || "all";
+        if (!json.success || !Array.isArray(json.data)) {
+            throw new Error(json.message || "Invalid leaderboard response.");
+        }
 
-    const results = Array.isArray(backendLeaderboard)
-        ? backendLeaderboard
-        : getResults();
+        backendLeaderboard = json.data;
+        backendLeaderboardMeta = json.meta || null;
 
-    let filteredResults = results;
+        if (!query) {
+            backendOverallPoints = Number(json.meta?.my_points ?? 0);
+        }
 
-    if (
-        (currentRankingView === "subject" ||
-            currentRankingView === "overall") &&
-        subjectFilter !== "all"
-    ) {
-        filteredResults = filteredResults.filter(result =>
-            getResultSubject(result) === subjectFilter
-        );
+        displayLeaderboard();
+    } catch (error) {
+        console.error("Leaderboard error:", error);
+
+        if (container) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <p>Could not load leaderboard.</p>
+                    <small>${escapeHTML(error.message)}</small>
+                </div>
+            `;
+        }
     }
-
-    if (
-        (currentRankingView === "level" ||
-            currentRankingView === "overall") &&
-        levelFilter !== "all"
-    ) {
-        filteredResults = filteredResults.filter(result =>
-            getResultLevel(result) === levelFilter
-        );
-    }
-
-    return getLeaderboardStudents(filteredResults)
-        .filter(student => student.points > 0)
-        .sort((a, b) =>
-            b.points - a.points ||
-            a.name.localeCompare(b.name)
-        );
 }
 
 function displayLeaderboard() {
     const container = getElement("leaderboardList");
     if (!container) return;
 
-    const ranking = getFilteredLeaderboard();
-    const allStudents = getLeaderboardStudents();
+    const ranking = Array.isArray(backendLeaderboard)
+        ? backendLeaderboard
+        : [];
 
-    const myOverallPoints =
-        allStudents.find(student =>
-            student.email === studentEmail
-        )?.points || 0;
+    const myEntry = currentUserId
+        ? ranking.find(student => Number(student.studentId) === currentUserId)
+        : null;
 
-    const myFilteredIndex = ranking.findIndex(
-        student => student.email === studentEmail
-    );
+    const myRankValue = backendLeaderboardMeta?.my_rank ?? myEntry?.rank ?? null;
+    const myPointsValue = backendOverallPoints || Number(backendLeaderboardMeta?.my_points ?? myEntry?.points ?? 0);
 
     setText(
         "myTotalPoints",
-        myOverallPoints.toLocaleString("en-IN")
+        Number(myPointsValue || 0).toLocaleString("en-IN")
     );
 
     setText(
         "myRank",
-        myFilteredIndex >= 0
-            ? "#" + (myFilteredIndex + 1)
-            : "—"
+        myRankValue ? "#" + myRankValue : "—"
     );
 
     if (!ranking.length) {
@@ -864,17 +915,23 @@ function displayLeaderboard() {
     }
 
     container.innerHTML = ranking.slice(0, 10).map((student, index) => {
-        const isMe = student.email === studentEmail;
+        const isMe = Boolean(
+            currentUserId && Number(student.studentId) === currentUserId
+        );
+        const attempts = Number(student.attempts ?? 1);
+        const points = Number(student.points ?? 0);
+        const rank = Number(student.rank ?? index + 1);
+        const name = student.studentName || "Student";
 
         return `
             <div class="leaderboard-row ${isMe ? "current-user" : ""}">
                 <div class="leaderboard-rank">
-                    ${index + 1}
+                    ${rank}
                 </div>
 
                 <div class="leaderboard-student">
                     <strong>
-                        ${escapeHTML(student.name)}
+                        ${escapeHTML(name)}
                         ${isMe
                             ? '<span style="color:#C4B5FD;"> (You)</span>'
                             : ""
@@ -882,14 +939,14 @@ function displayLeaderboard() {
                     </strong>
 
                     <small>
-                        ${student.attempts} quiz
-                        ${student.attempts === 1 ? "attempt" : "attempts"}
+                        ${attempts} quiz
+                        ${attempts === 1 ? "attempt" : "attempts"}
                     </small>
                 </div>
 
                 <div class="leaderboard-points">
                     <strong>
-                        ${student.points.toLocaleString("en-IN")}
+                        ${points.toLocaleString("en-IN")}
                     </strong>
                     <small>POINTS</small>
                 </div>
@@ -911,12 +968,12 @@ document.querySelectorAll(".ranking-tab").forEach(button => {
             tab.classList.toggle("active", tab === button);
         });
 
-        displayLeaderboard();
+        fetchLeaderboard();
     });
 });
 
-addChange("leaderboardSubject", displayLeaderboard);
-addChange("leaderboardLevel", displayLeaderboard);
+addChange("leaderboardSubject", fetchLeaderboard);
+addChange("leaderboardLevel", fetchLeaderboard);
 
 // ==========================================
 // 10. HELPERS
@@ -968,6 +1025,7 @@ addClick("logoutBtn", async () => {
     localStorage.removeItem("quizproLoggedIn");
     localStorage.removeItem("quizproRole");
     localStorage.removeItem("quizproToken");
+    localStorage.removeItem("quizproUserId");
 
     window.location.href = "/login.html";
 });

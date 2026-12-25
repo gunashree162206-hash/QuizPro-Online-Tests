@@ -1,4 +1,12 @@
-const API = "http://127.0.0.1:8000/api";
+const API =
+    window.QUIZPRO_API_URL ||
+    (
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.protocol === "file:"
+            ? "http://127.0.0.1:8000/api"
+            : "https://quizpro-backend-eaz2.onrender.com/api"
+    );
 const token = localStorage.getItem("quizproToken");
 
 let quizzes = [];
@@ -26,7 +34,7 @@ async function api(url, options = {}) {
         });
     } catch {
         throw new Error(
-            "Cannot connect to Laravel. Make sure the backend is running on port 8000."
+            "Cannot connect to the QuizPro API server. Please check your connection and try again."
         );
     }
 
@@ -278,6 +286,7 @@ function clearLogin() {
         "quizproLoggedIn",
         "quizproEmail",
         "quizproName",
+        "quizproUserId",
         "quizproCollege",
         "quizproPlace"
     ].forEach(key => localStorage.removeItem(key));
@@ -371,6 +380,33 @@ async function loadDashboard() {
                             </div>
                         `;
                     }
+                } else if (url === "/leaderboard") {
+                    const section = document.getElementById("leaderboard");
+
+                    if (section) {
+                        let card = section.querySelector(".content-card");
+                        if (!card) {
+                            card = document.createElement("div");
+                            card.className = "content-card";
+                            section.appendChild(card);
+                        }
+                        card.innerHTML = `
+                            <h2>Top 10 Students Leaderboard</h2>
+                            <p>Unable to load leaderboard: ${escapeHTML(error.message)}</p>
+                        `;
+                    }
+                } else if (url === "/admin/logins") {
+                    const body = document.getElementById("loginHistoryBody");
+                    if (body) {
+                        body.innerHTML = `<tr><td colspan="4">Unable to load login history: ${escapeHTML(error.message)}</td></tr>`;
+                    }
+                } else if (url === "/admin/activities") {
+                    const body = document.getElementById("activitiesBody");
+                    if (body) {
+                        body.innerHTML = `<tr><td colspan="7">Unable to load quiz activities: ${escapeHTML(error.message)}</td></tr>`;
+                    }
+                } else {
+                    showMessage(`Failed to load ${url}: ${error.message}`, "error");
                 }
             }
         })
@@ -393,19 +429,30 @@ function updateStatistics(data) {
     setText("totalStudents", data.total_students);
     setText("totalAttempts", data.total_attempts);
     setText("activeQuizzes", data.active_quizzes);
+    if (data.total_quizzes !== undefined) {
+        setText("totalQuizzes", data.total_quizzes);
+    }
 }
 
 function calculateAverageScore() {
     const scores = activities
-        .filter(item => item.score != null)
-        .map(item => Number(item.score))
+        .filter(item => item.status === "submitted" || item.status === "expired")
+        .map(item => {
+            if (item.percentage !== undefined && item.percentage !== null) {
+                return Number(item.percentage);
+            }
+            if (item.total_marks > 0 && item.score != null) {
+                return (Number(item.score) / Number(item.total_marks)) * 100;
+            }
+            return NaN;
+        })
         .filter(score => Number.isFinite(score));
 
     const average = scores.length
         ? scores.reduce((sum, score) => sum + score, 0) / scores.length
         : 0;
 
-    setText("averageScore", average.toFixed(1));
+    setText("averageScore", `${average.toFixed(1)}%`);
 }
 
 // ==========================================
@@ -452,11 +499,12 @@ function renderQuizzes() {
             ? quizzes.slice(-5).reverse().map(quiz => `
                 <tr>
                     <td>${escapeHTML(quiz.title)}</td>
+                    <td>${escapeHTML(quiz.questions_count ?? quiz.questions ?? "—")}</td>
                     <td>${escapeHTML(quiz.duration_minutes ?? quiz.duration ?? "—")} minutes</td>
                     <td>${quiz.is_published ? "Published" : escapeHTML(quiz.status || "Draft")}</td>
                 </tr>
             `).join("")
-            : '<tr><td colspan="3">No recent quizzes.</td></tr>';
+            : '<tr><td colspan="4">No recent quizzes.</td></tr>';
     }
 }
 
@@ -799,17 +847,28 @@ function renderActivities() {
     if (!body) return;
 
     body.innerHTML = activities.length
-        ? activities.map(item => `
+        ? activities.map(item => {
+            const totalMarks = Number(item.total_marks || 0);
+            const rawScore = Number(item.score ?? 0);
+            const pct = item.percentage !== undefined && item.percentage !== null
+                ? Number(item.percentage)
+                : (totalMarks > 0 ? Math.round((rawScore / totalMarks) * 100) : 0);
+            const scoreLabel = totalMarks > 0
+                ? `${rawScore}/${totalMarks} (${pct}%)`
+                : `${rawScore}`;
+
+            return `
             <tr>
                 <td>${escapeHTML(item.student_name)}</td>
                 <td>${escapeHTML(item.student_email)}</td>
-                <td>${escapeHTML(item.quiz_name)}</td>
-                <td>${escapeHTML(item.score ?? 0)}</td>
+                <td>${escapeHTML(item.quiz_name || "Deleted Quiz")}</td>
+                <td>${escapeHTML(scoreLabel)}</td>
                 <td>${escapeHTML(item.status)}</td>
                 <td>${formatDate(item.started_at)}</td>
                 <td>${formatDate(item.completed_at)}</td>
             </tr>
-        `).join("")
+        `;
+        }).join("")
         : '<tr><td colspan="7">No quiz activities found.</td></tr>';
 }
 

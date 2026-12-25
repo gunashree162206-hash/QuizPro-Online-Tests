@@ -41,6 +41,8 @@ class AdminStudentController extends Controller
                 'active_quizzes' => DB::table('quizzes')
                     ->where('is_published', true)
                     ->count(),
+
+                'total_quizzes' => DB::table('quizzes')->count(),
             ],
         ]);
     }
@@ -140,13 +142,22 @@ class AdminStudentController extends Controller
                 'users.name as student_name',
                 'users.email as student_email',
                 'quizzes.title as quiz_name',
+                'quizzes.total_marks',
                 'quiz_attempts.score',
                 'quiz_attempts.status',
                 'quiz_attempts.started_at',
                 'quiz_attempts.submitted_at as completed_at'
             )
             ->orderByDesc('quiz_attempts.id')
-            ->get();
+            ->get()
+            ->map(function ($row) {
+                $totalMarks = (int) ($row->total_marks ?? 0);
+                $row->percentage = $totalMarks > 0
+                    ? (int) round(($row->score / $totalMarks) * 100)
+                    : 0;
+
+                return $row;
+            });
 
         return response()->json([
             'success' => true,

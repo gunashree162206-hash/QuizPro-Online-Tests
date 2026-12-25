@@ -373,7 +373,15 @@ button {
 <script src="/api-config.js"></script>
 <script>
 
-const API_URL = window.QUIZPRO_API_URL || "http://127.0.0.1:8000/api";
+const API_URL =
+    window.QUIZPRO_API_URL ||
+    (
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1" ||
+        window.location.protocol === "file:"
+            ? "http://127.0.0.1:8000/api"
+            : "https://quizpro-backend-eaz2.onrender.com/api"
+    );
 const authToken = localStorage.getItem("quizproToken") || "";
 const urlParams = new URLSearchParams(window.location.search);
 const attemptId = urlParams.get("attempt_id") || localStorage.getItem("quizproLastAttemptId");
@@ -382,6 +390,8 @@ function renderResult(result) {
     const total = Number(result.totalQuestions) || 0;
     const correct = Number(result.correctCount) || 0;
     const score = Number(result.score) || 0;
+    const rawScore = result.raw_score !== undefined ? Number(result.raw_score) : null;
+    const totalMarks = result.total_marks !== undefined ? Number(result.total_marks) : null;
 
     const review = Array.isArray(result.review) ? result.review : [];
 
@@ -393,6 +403,40 @@ function renderResult(result) {
         ? Number(result.wrongCount)
         : Math.max(0, total - correct - unanswered);
 
+    const iconEl = document.querySelector(".success-icon");
+    const eyebrowEl = document.querySelector(".eyebrow");
+    const headingEl = document.querySelector(".result-card h1");
+    const subtitleEl = document.querySelector(".result-card .subtitle");
+
+    if (result.status === "expired") {
+        if (iconEl) iconEl.textContent = "⏱";
+        if (eyebrowEl) eyebrowEl.textContent = "TIME EXPIRED";
+        if (headingEl) headingEl.textContent = "Quiz Auto-Submitted";
+        if (subtitleEl) {
+            subtitleEl.textContent = rawScore !== null && totalMarks
+                ? `Your attempt closed when time ran out. Marks scored: ${rawScore} / ${totalMarks}.`
+                : "Your attempt was automatically closed when the server timer expired.";
+        }
+    } else if (result.passed) {
+        if (iconEl) iconEl.textContent = "✓";
+        if (eyebrowEl) eyebrowEl.textContent = "QUIZ PASSED";
+        if (headingEl) headingEl.textContent = "Congratulations!";
+        if (subtitleEl) {
+            subtitleEl.textContent = rawScore !== null && totalMarks
+                ? `You passed with ${rawScore} / ${totalMarks} marks.`
+                : "You have successfully passed your quiz.";
+        }
+    } else {
+        if (iconEl) iconEl.textContent = "!";
+        if (eyebrowEl) eyebrowEl.textContent = "QUIZ COMPLETED";
+        if (headingEl) headingEl.textContent = "Keep Practicing!";
+        if (subtitleEl) {
+            subtitleEl.textContent = rawScore !== null && totalMarks
+                ? `Marks scored: ${rawScore} / ${totalMarks}. Pass mark is 60%.`
+                : "You need 60% or higher to pass this level.";
+        }
+    }
+
     document.getElementById("quizTitle").textContent =
         result.quizTitle || `${result.subject || "Quiz"} - ${result.levelName || result.levelId || ""}`;
 
@@ -402,14 +446,15 @@ function renderResult(result) {
     document.getElementById("wrongAnswers").textContent = wrong;
     document.getElementById("unanswered").textContent = unanswered;
 
-    const degrees = score * 3.6;
+    const degrees = Math.max(0, Math.min(100, score)) * 3.6;
     document.getElementById("scoreCircle").style.background =
         `conic-gradient(#a78bfa 0deg, #5279ed ${degrees}deg, #293452 ${degrees}deg)`;
 
     const resultMessage = document.getElementById("resultMessage");
     if (result.status === "expired") {
-        resultMessage.textContent =
-            "⏱ Time expired on the server. This attempt was automatically closed.";
+        resultMessage.textContent = result.passed
+            ? "⏱ Time expired and your saved answers were submitted. You still passed this level!"
+            : "⏱ Time expired on the server. Your answers saved before expiry were graded.";
     } else if (result.passed) {
         resultMessage.textContent =
             "🎉 Excellent! You passed this level. Keep moving forward!";
@@ -470,7 +515,12 @@ function renderResult(result) {
 }
 
 async function loadResult() {
-    if (attemptId && authToken) {
+    if (!authToken) {
+        window.location.href = "/login.html";
+        return;
+    }
+
+    if (attemptId) {
         try {
             const response = await fetch(`${API_URL}/attempts/${encodeURIComponent(attemptId)}`, {
                 headers: {
@@ -478,11 +528,26 @@ async function loadResult() {
                     "Authorization": `Bearer ${authToken}`
                 }
             });
-            const json = await response.json();
+
+            if (response.status === 401) {
+                window.location.href = "/login.html";
+                return;
+            }
+
+            const json = await response.json().catch(() => ({}));
+
             if (response.ok && json.success && json.data) {
                 renderResult(json.data);
                 return;
             }
+
+            // Do not leak unrelated cached results on 403/404/409
+            document.getElementById("quizTitle").textContent = "Result Unavailable";
+            document.getElementById("resultMessage").textContent =
+                json.message || "Quiz result not found or you do not have permission to view this attempt.";
+            document.getElementById("reviewList").textContent =
+                "Please select one of your completed quizzes from the dashboard.";
+            return;
         } catch (error) {
             console.warn("Backend result fetch failed, falling back to cached result:", error);
         }
