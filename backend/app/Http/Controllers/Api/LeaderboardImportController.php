@@ -12,7 +12,7 @@ class LeaderboardImportController extends Controller
 {
     public function import(Request $request)
     {
-        $token = env('LEADERBOARD_IMPORT_TOKEN');
+        $token = getenv('LEADERBOARD_IMPORT_TOKEN');
 
         if (!$token || !hash_equals($token, (string) $request->header('X-Import-Token'))) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
