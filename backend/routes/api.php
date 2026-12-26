@@ -67,8 +67,17 @@ Route::get('/user', function (Request $request) {
 
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
 
+    // LIST ALL QUIZZES (INCLUDING DRAFTS)
+    Route::get('/admin/quizzes', [AdminQuizController::class, 'index']);
+
     // CREATE QUIZ
     Route::post('/admin/quizzes', [AdminQuizController::class, 'store']);
+
+    // UPDATE QUIZ
+    Route::put('/admin/quizzes/{id}', [AdminQuizController::class, 'update']);
+
+    // PUBLISH / UNPUBLISH QUIZ
+    Route::patch('/admin/quizzes/{id}/publish', [AdminQuizController::class, 'publish']);
 
     // DELETE QUIZ
     Route::delete('/admin/quizzes/{id}', [AdminQuizController::class, 'destroy']);

@@ -14,6 +14,20 @@ use Illuminate\Validation\ValidationException;
 
 class AdminQuizController extends Controller
 {
+    // LIST ALL QUIZZES (INCLUDING UNPUBLISHED DRAFTS)
+    public function index(): JsonResponse
+    {
+        $quizzes = Quiz::select('id', 'title', 'description', 'duration_minutes', 'total_marks', 'is_published', 'created_at', 'updated_at')
+            ->withCount(['questions', 'attempts'])
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $quizzes,
+        ]);
+    }
+
     // CREATE QUIZ
     public function store(Request $request): JsonResponse
     {
@@ -80,6 +94,67 @@ class AdminQuizController extends Controller
             'message' => 'Quiz and questions created successfully.',
             'data' => $quiz->load('questions.answers'),
         ], 201);
+    }
+
+    // UPDATE QUIZ DETAILS (PRESERVES EXISTING ATTEMPTS)
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $quiz = Quiz::find($id);
+
+        if (!$quiz) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Quiz not found.',
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'description' => ['sometimes', 'nullable', 'string'],
+            'duration_minutes' => ['sometimes', 'required', 'integer', 'min:1', 'max:180'],
+            'is_published' => ['sometimes', 'boolean'],
+        ]);
+
+        if (array_key_exists('description', $validated) && $validated['description'] === null) {
+            $validated['description'] = '';
+        }
+
+        $quiz->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Quiz updated successfully.',
+            'data' => $quiz->fresh()->loadCount(['questions', 'attempts']),
+        ]);
+    }
+
+    // PUBLISH OR UNPUBLISH QUIZ
+    public function publish(Request $request, int $id): JsonResponse
+    {
+        $quiz = Quiz::find($id);
+
+        if (!$quiz) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Quiz not found.',
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'is_published' => ['required', 'boolean'],
+        ]);
+
+        $quiz->update([
+            'is_published' => (bool) $validated['is_published'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => $quiz->is_published
+                ? 'Quiz published successfully.'
+                : 'Quiz unpublished successfully.',
+            'data' => $quiz->fresh(),
+        ]);
     }
 
     // DELETE QUIZ

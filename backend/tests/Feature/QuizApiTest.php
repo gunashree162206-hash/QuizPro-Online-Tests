@@ -477,4 +477,143 @@ class QuizApiTest extends TestCase
             'password' => 'wrongpass',
         ])->assertUnauthorized();
     }
+
+    public function test_logout_without_accept_header_returns_401_and_valid_logout_revokes_token(): void
+    {
+        // Regression test for live 500: POST /api/logout without Accept: application/json
+        $unauth = $this->post('/api/logout');
+        $unauth->assertStatus(401)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Unauthenticated.');
+
+        // Valid login -> logout revokes Sanctum token
+        $user = User::factory()->create([
+            'email' => 'logouttest@example.com',
+            'password' => 'Password123',
+            'role' => 'student',
+        ]);
+
+        $token = $this->postJson('/api/login', [
+            'email' => 'logouttest@example.com',
+            'password' => 'Password123',
+        ])->assertOk()->json('data.token');
+
+        $this->assertEquals(1, $user->tokens()->count());
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => 'Bearer ' . $token])
+            ->postJson('/api/logout')
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertEquals(0, $user->tokens()->count());
+
+        // Reusing revoked token must fail with 401
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => 'Bearer ' . $token])
+            ->getJson('/api/student/profile')
+            ->assertStatus(401);
+    }
+
+    public function test_public_registration_cannot_create_admin_account(): void
+    {
+        $res = $this->postJson('/api/register', [
+            'name' => 'Sneaky Student',
+            'email' => 'sneaky@example.com',
+            'college' => 'Test College',
+            'place' => 'Mysuru',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+            'role' => 'admin',
+        ]);
+
+        $res->assertCreated()
+            ->assertJsonPath('data.user.role', 'student');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'sneaky@example.com',
+            'role' => 'student',
+        ]);
+    }
+
+    public function test_admin_can_list_edit_unpublish_and_republish_quizzes(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'student']);
+        $adminHeaders = ['Authorization' => 'Bearer ' . $admin->createToken('admin')->plainTextToken];
+        $studentHeaders = ['Authorization' => 'Bearer ' . $student->createToken('student')->plainTextToken];
+
+        // Student cannot access admin quiz listing / update / publish
+        $this->withHeaders($studentHeaders)->getJson('/api/admin/quizzes')->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $quizId = $this->withHeaders($adminHeaders)->postJson('/api/admin/quizzes', [
+            'title' => 'Original Title',
+            'description' => 'Initial desc',
+            'duration_minutes' => 10,
+            'total_marks' => 1,
+            'questions' => [
+                [
+                    'question_text' => 'Sample Q?',
+                    'marks' => 1,
+                    'answers' => [
+                        ['answer_text' => 'A', 'is_correct' => true],
+                        ['answer_text' => 'B', 'is_correct' => false],
+                        ['answer_text' => 'C', 'is_correct' => false],
+                        ['answer_text' => 'D', 'is_correct' => false],
+                    ],
+                ],
+            ],
+        ])->assertCreated()->json('data.id');
+
+        // Edit quiz
+        $this->withHeaders($adminHeaders)->putJson("/api/admin/quizzes/{$quizId}", [
+            'title' => 'Updated Title',
+            'duration_minutes' => 15,
+        ])->assertOk()
+            ->assertJsonPath('data.title', 'Updated Title')
+            ->assertJsonPath('data.duration_minutes', 15);
+
+        // Unpublish hides from public quiz endpoints, still visible in /api/admin/quizzes
+        $this->withHeaders($adminHeaders)->patchJson("/api/admin/quizzes/{$quizId}/publish", [
+            'is_published' => false,
+        ])->assertOk()->assertJsonPath('data.is_published', false);
+
+        $this->getJson("/api/quizzes/{$quizId}")->assertNotFound();
+        $this->getJson('/api/quizzes')->assertOk()->assertJsonCount(0, 'data');
+        $this->withHeaders($adminHeaders)->getJson('/api/admin/quizzes')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.is_published', false);
+
+        // Republish restores visibility
+        $this->withHeaders($adminHeaders)->patchJson("/api/admin/quizzes/{$quizId}/publish", [
+            'is_published' => true,
+        ])->assertOk()->assertJsonPath('data.is_published', true);
+
+        $this->getJson("/api/quizzes/{$quizId}")->assertOk();
+    }
+
+    public function test_in_progress_attempt_hides_answers_and_invalid_submission_returns_422(): void
+    {
+        $this->seed(QuestionBankSeeder::class);
+        $student = User::factory()->create(['role' => 'student']);
+        $headers = ['Authorization' => 'Bearer ' . $student->createToken('s')->plainTextToken];
+        $quiz = Quiz::where('title', 'General Knowledge - Beginner')->firstOrFail();
+
+        $attemptId = $this->withHeaders($headers)
+            ->postJson("/api/quizzes/{$quiz->id}/start")
+            ->assertCreated()
+            ->json('data.attempt_id');
+
+        // Cannot inspect result/correct answers while still in_progress and not expired
+        $this->withHeaders($headers)->getJson("/api/attempts/{$attemptId}")->assertStatus(409);
+
+        // Invalid question/answer returns 422
+        $this->withHeaders($headers)->postJson("/api/attempts/{$attemptId}/submit", [
+            'answers' => [
+                ['question_id' => 999999, 'answer_id' => 999999],
+            ],
+        ])->assertStatus(422);
+    }
 }

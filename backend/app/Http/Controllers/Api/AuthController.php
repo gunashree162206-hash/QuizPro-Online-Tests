@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\LoginActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -87,9 +88,9 @@ class AuthController extends Controller
     // LOGOUT
     public function logout(Request $request)
     {
-        $token = $request->user()->currentAccessToken();
+        $token = $request->user()?->currentAccessToken();
 
-        if ($token) {
+        if ($token instanceof PersonalAccessToken) {
             $token->delete();
         }
 
